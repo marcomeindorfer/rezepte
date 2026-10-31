@@ -18,7 +18,7 @@ function fetch() { return Promise.reject(new Error("kein Netz im Test")); }
 var quellText = read("worker.js").replace(/export default/, "globalThis.WORKER =");
 var namen = ["adressePruefen", "dauer", "portionen", "saeubern", "ausSchema", "suchen", "aufbereiten",
   "flachSchritte", "video", "notbehelf", "produkteAusHtml", "nameAusSlug", "feedZerlegen", "isoDatum", "PRIVAT",
-  "rezeptVerdacht", "titelAusAdresse", "norm"];
+  "rezeptVerdacht", "titelAusAdresse", "norm", "schemaBild", "bildVon", "fotoLesen"];
 (0, eval)(quellText + ";globalThis.W={" + namen.map(n => `get ${n}(){return ${n}}`).join(",") + "};");
 
 /* ---------- Testframework ---------- */
@@ -223,5 +223,60 @@ t("Adressen werden zum Vergleich vereinheitlicht", () => {
   gleich(W.norm(null), "");
 });
 
-print("\n" + ok + " bestanden, " + fehler.length + " fehlgeschlagen");
-if (fehler.length) { fehler.forEach(f => print("  - " + f)); quit(1); }
+
+gruppe("Bild aus der Quelle");
+t("og:image wird gefunden, &amp; wird aufgelöst", () => {
+  const html = '<head><meta property="og:image" content="https://blog.de/bilder/curry.jpg?w=1&amp;h=2"></head>';
+  gleich(W.bildVon(html, new URL("https://blog.de/rezept/curry")), "https://blog.de/bilder/curry.jpg?w=1&h=2");
+});
+t("Nur https-Bilder werden weitergegeben", () => {
+  gleich(W.bildVon('<meta property="og:image" content="http://blog.de/a.jpg">', new URL("https://blog.de/x")), "");
+});
+t("schema.org liefert das Bild mit, auch als Liste oder Objekt", () => {
+  gleich(W.schemaBild(["https://a.de/1.jpg", "https://a.de/2.jpg"], new URL("https://a.de/")), "https://a.de/1.jpg");
+  gleich(W.schemaBild({ url: "https://a.de/o.jpg" }, new URL("https://a.de/")), "https://a.de/o.jpg");
+  const html = '<script type="application/ld+json">{"@type":"Recipe","name":"Dal","image":"https://a.de/dal.jpg","recipeIngredient":["200 g Linsen"]}</script>';
+  gleich(W.ausSchema(html, new URL("https://a.de/dal")).bild, "https://a.de/dal.jpg");
+});
+
+/* ---------- asynchron: Rezeptfotos über Gemini ---------- */
+var kette = Promise.resolve();
+function ta(name, fn) {
+  kette = kette.then(fn).then(() => { ok++; print("  ok   " + name); },
+    e => { fehler.push(name); print("  FEHL " + name + "\n       " + (e && e.message)); });
+}
+const anfrage = (koerper, kopf) => ({ headers: { get: k => (kopf || {})[k] || null }, json: async () => koerper });
+const FOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+gruppe("Rezeptfotos");
+ta("Ohne Schlüssel sagt der Worker, was fehlt", async () => {
+  const [antwort, status] = await W.fotoLesen(anfrage({ bilder: [FOTO] }), {});
+  gleich(status, 503); wahr(/GEMINI_KEY/.test(antwort.fehler));
+});
+ta("Ohne Foto gibt es einen verständlichen Fehler", async () => {
+  const [, status] = await W.fotoLesen(anfrage({ bilder: ["kein bild"] }), { GEMINI_KEY: "x" });
+  gleich(status, 400);
+});
+ta("Ein gesetzter App-Schlüssel wird verlangt", async () => {
+  const [, status] = await W.fotoLesen(anfrage({ bilder: [FOTO] }), { GEMINI_KEY: "x", APP_SCHLUESSEL: "geheim" });
+  gleich(status, 403);
+});
+ta("Die Antwort von Gemini wird zur Rezeptliste", async () => {
+  let gesendet = null;
+  fetch = async (url, opt) => { gesendet = { url, opt };
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: '[{"n":"Linsensuppe","port":4,"z":["200 g rote Linsen"],"s":["Kochen."]}]' }] } }] }) }; };
+  const [antwort, status] = await W.fotoLesen(anfrage({ bilder: [FOTO] }), { GEMINI_KEY: "schluessel" });
+  gleich(status, 200); gleich(antwort.rezepte[0].n, "Linsensuppe");
+  wahr(/gemini-flash-latest:generateContent/.test(gesendet.url), "Standardmodell");
+  gleich(gesendet.opt.headers["x-goog-api-key"], "schluessel");
+  wahr(!/schluessel/.test(gesendet.url), "der Schlüssel steht nicht in der Adresse");
+});
+ta("Das Tageslimit wird als solches gemeldet", async () => {
+  fetch = async () => ({ ok: false, status: 429, json: async () => ({}) });
+  const [antwort, status] = await W.fotoLesen(anfrage({ bilder: [FOTO] }), { GEMINI_KEY: "x" });
+  gleich(status, 429); wahr(/Tageslimit/.test(antwort.fehler));
+});
+
+kette.then(() => {
+  print("\n" + ok + " bestanden, " + fehler.length + " fehlgeschlagen");
+  if (fehler.length) { fehler.forEach(f => print("  - " + f)); quit(1); }
+});

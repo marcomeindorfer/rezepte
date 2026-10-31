@@ -2,7 +2,7 @@
 
 Wochenplanung für Essen, Rezeptsammlung und Einkaufsliste für zwei Personen.
 **Version 5.0**, Stand 31. Oktober 2026. Datei rund 425 KB, 134 Rezepte und 48 Ideen.
-Die Testreihen unter `tests/` prüfen gut 580 bestandene Punkte, Aufruf mit `./tests/run.sh` (Mac: JavaScriptCore, sonst Node).
+Die Testreihen unter `tests/` prüfen gut 600 bestandene Punkte, Aufruf mit `./tests/run.sh` (Mac: JavaScriptCore, sonst Node).
 
 Voraussetzung: Lies zuerst `00-Grundlagen-und-Infrastruktur.md`.
 
@@ -10,18 +10,94 @@ Voraussetzung: Lies zuerst `00-Grundlagen-und-Infrastruktur.md`.
 
 ## 0. Version 5.0 – Umbau in Etappen (ab 31. Oktober 2026)
 
-Ziel: Die App soll mehr Spaß machen und wirklich genutzt werden. Geplant in vier Etappen:
+Ziel: Die App soll mehr Spaß machen und wirklich genutzt werden. Umgesetzt in vier Etappen:
 
-1. **Mahlzeitenmodell, Essensregeln, Protein** – erledigt, siehe unten.
-2. Kartenansicht mit Bild, Name, Protein je Portion und aktiver Zeit; Bilder aus der
-   Originalquelle, sonst Gemini (falls im kostenlosen Tarif möglich), sonst Pexels.
-3. Planungs-Assistent: Kühlschrank-Abfrage mit Mengen, „worauf habt ihr Lust“,
-   Vorschläge zum Wischen (annehmen/ablehnen), spielerische Elemente
-   (Proteinring, Vielfaltszähler, Wochen-Serie). Einhängepunkt: `wocheVorschlagen({bonus})`.
-4. Aldi-Süd-Bio-Angebote automatisch per Worker-Cron (diese und nächste Woche),
-   Rezept-Foto vom Handy über einen kostenlosen Gemini-Key im Worker.
+1. **Mahlzeitenmodell, Essensregeln, Protein** – fertig, siehe unten.
+2. **Rezeptkarten mit Bild** – fertig, siehe „Was Etappe 2 gebracht hat“.
+3. **Assistent „Woche planen“** – fertig, siehe „Was Etappe 3 gebracht hat“.
+4. **Rezeptfotos über Gemini** – fertig, braucht einmalig den kostenlosen Schlüssel im
+   Worker (Anleitung unten). **Aldi-Angebote automatisch: offen** – Aldi Süd blockt
+   automatische Abrufe seiner Seiten (403, auch für den Worker). Das wird bewusst nicht
+   umgangen; Alternativen siehe „Offen“.
 
 Wichtig für alle Etappen: **Es soll nichts kosten.**
+
+### Was Etappe 2 gebracht hat: Karten und Bilder
+
+Die Rezeptliste ist ein Kartenraster (`kartenHtml`/`karteHtml`, Klassen `rkarten`,
+`rkarte`): Bild, Name, Protein je Portion, aktive Zeit; zwei Spalten am Handy, drei
+ab 640 px. Ideen unter Entdecken und die Detailansicht tragen dasselbe Bild.
+
+Bilder (`bildJetzt`, `bildHtml`):
+- **Mitgelieferte Rezepte und Ideen**: `bilder/<id>.jpg`, einmal erzeugt mit dem
+  kostenlosen Generator Pollinations (`image.pollinations.ai/prompt/…`, ohne Schlüssel),
+  640×480, rund 40 KB. Erzeugt mit einem Hilfsskript, gleiche Beschreibung und gleicher
+  Seed wie in der App (`bildPrompt`, `bildSeed`) – ein Bild, das ein Handy anfordert,
+  ist also dasselbe wie im Repo.
+- **Eigene Rezepte**: `S.bilder[id].u` (Bild der Originalquelle, das der Rezept-Leser
+  jetzt als `bild` mitliefert, oder von Hand gesetzt), sonst Pollinations über eine
+  Warteschlange (`bildAnstellen`/`bildWeiter`): ohne Schlüssel **ein Bild je 45 Sekunden
+  je Anschluss** (Fehler 402 `FREE_LIMIT`). Erfolgreiche Adressen merkt sich das Gerät
+  (`kuechenplan.v2.bilder`), der Browser hält sie ein Jahr im Zwischenspeicher.
+- **Neues Bild erzeugen** setzt einen anderen Seed in `S.bilder[id].seed`; **Bild aus
+  dem Netz** setzt eine eigene Adresse. Beides wird abgeglichen.
+- Unten rechts im erzeugten Bild steht ein kleines Wasserzeichen; `.rk-bild`/`.det-bild`
+  zeigen das Bild im Format 640:420 und schneiden den unteren Rand ab.
+
+### Was Etappe 3 gebracht hat: Woche planen
+
+`wocheAssistent()` (Knopf „Woche planen“ in der Wochenkarte) führt in fünf Schritten:
+1. **Kühlschrank** (`S.kuehlschrank`, abgeglichen): „300 g Brokkoli“ wird über
+   `parseZutat` gelesen. Gerichte, die es verwerten, bekommen Punkte; `listeBauen()`
+   zieht die Mengen von der Einkaufsliste ab (gleiche Einheit direkt, sonst über Gramm
+   aus der Lebensmitteltabelle; ohne Menge = ganz vorhanden). Die Liste zeigt „N aus dem
+   Kühlschrank“.
+2. **Lust und Fokus**: Chips aus `LUST` (+3,5 Punkte bei Treffer) und ein freies Feld
+   (Wörter aus Name, Zutaten, Nährstoffen, +2,5).
+3. **Hauptgerichte wischen**: eins nach dem anderen, Knopf oder Finger (ab 90 px).
+   Ablehnen legt das Rezept in `ausschluss`, Annehmen in `fest`, und
+   `wocheVorschlagen()` rechnet neu – die Regeln bleiben erfüllt. Jede Karte nennt ihre
+   Gründe (`assGruende`: Kühlschrank, Regel, Lust, Fokus, Angebot, Saison, neu).
+4. **Frühstücke**: auf einen Blick, einzeln tauschbar.
+5. **Fertig**: Protein, Sorten, erfüllte Regeln, Verwertetes, Wochen-Serie, Konfetti
+   (nicht bei reduzierter Bewegung). Erst hier wird in den Plan geschrieben.
+
+Dazu: **Proteinring** je Tag in der Tageskarte; **Wochenbilanz** beim Abschluss
+(`S.bilanz["2026-44"]`), daraus die **Serie** (`wochenSerie`). Das alte stumme Füllen
+liegt unter Weiteres → „Freie Felder automatisch füllen“.
+
+### Was Etappe 4 gebracht hat: Rezept fotografieren
+
+Knopf „Rezept fotografieren“ in der Rezeptansicht (`fotoWaehlen`): bis zu vier Fotos,
+am Handy auf 1600 px verkleinert, an `POST /foto` des Rezept-Lesers. Der fragt Gemini
+(`gemini-flash-latest`) mit einer fest eingebauten Anleitung und liefert dasselbe Format
+wie das Einspielen; `importEintrag()` rechnet auf eine Portion herunter, setzt `akt` und
+`pAuto`. Das erste Rezept öffnet sich zum Gegenlesen. Beim Speichern aus dem Formular
+bleiben Saison, Blähfaktor, Nährstoffe und aktive Zeit eines eingespielten Rezepts jetzt
+erhalten (vorher gingen sie verloren).
+
+#### Foto-Upload einrichten (einmalig, kostenlos)
+
+1. In <https://aistudio.google.com> mit dem Google-Konto anmelden → „Get API key“ →
+   Schlüssel erzeugen. Kein Zahlungsmittel nötig. Im kostenlosen Tarif gibt es ein
+   Tageslimit, und Google darf die Eingaben zur Verbesserung nutzen.
+2. Den aktuellen `worker.js` aus dem Repo im Cloudflare-Dashboard in den Worker
+   `rezeptleser` kopieren und „Deploy“.
+3. Im Worker unter Settings → Variables and Secrets ein **Secret** `GEMINI_KEY` mit dem
+   Schlüssel anlegen. Optional `APP_SCHLUESSEL` (beliebiges Wort), dann dasselbe Wort
+   in der App unter Mehr → Eigene Rezepte → „App-Schlüssel für Rezeptfotos“ eintragen –
+   so kann niemand anderes euer Tageslimit verbrauchen.
+4. Prüfen: Die Adresse des Workers im Browser öffnen, dort muss `"foto":true` stehen.
+
+### Offen
+
+- **Aldi-Süd-Bio-Angebote ohne Upload.** Seiten und Prospekte sind gegen automatische
+  Abrufe geschützt. Legitime Wege: Angebote aus der Aldi-App oder -Website teilen und
+  in der App einwerfen (Text wird erkannt), oder beim PDF bleiben.
+- **Wochen rücken nicht nach.** „Diese Woche“ (`w0`) bleibt, bis abgeschlossen wird;
+  „Nächste“ wird danach nicht zu „Diese“. Mit Absolut-Schlüsseln je Kalenderwoche wäre
+  das sauber, braucht aber eine sorgfältige Migration wegen des Abgleichs.
+
 
 ### Was 5.0 (Etappe 1) geändert hat
 

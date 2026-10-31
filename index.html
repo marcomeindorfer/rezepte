@@ -1439,6 +1439,7 @@ async function ausLinkHolen(){
     if(d.schritte&&d.schritte.length) nf.sText=d.schritte.join("\n");
     if(d.minuten){ nf.min=Math.min(180,d.minuten); nf.minAuto=false; }   /* Angabe der Quelle schlägt die Schätzung */
     if(d.portionen>1) nf.port=d.portionen;
+    if(d.bild) nf.bild=d.bild;
     if(d.rohtext&&!(d.zutaten||[]).length) nf.zText=d.rohtext;
     nf.status=d.hinweis||(d.zutaten.length?"Übernommen. Bitte einmal gegenlesen.":"Nichts Verwertbares gefunden.");
     if(nf.port>1){
@@ -2335,7 +2336,15 @@ function nfSpeichern(){
   /* Bearbeitetes Grundrezept behält Saison, Blähfaktor und Nährstoffe des Originals */
   const urspr=REZEPTE.find(o=>o.id===id);
   if(urspr){ r.m=urspr.m; r.bl=urspr.bl; r.nut=urspr.nut; r.src=urspr.src||"asana"; if(!nf.why)r.why=urspr.why; }
+  /* Ein eingespieltes oder fotografiertes Rezept bringt Saison, Blähfaktor,
+     Nährstoffe und aktive Zeit mit – das Formular fragt nicht danach und darf
+     sie beim Speichern nicht wegwerfen. */
+  const alt=S.eigene&&S.eigene[id];
+  if(alt&&!urspr){ if(Array.isArray(alt.m)&&alt.m.length) r.m=alt.m; if([0,1,2].includes(alt.bl)) r.bl=alt.bl;
+    if(Array.isArray(alt.nut)) r.nut=alt.nut; if(+alt.akt>0) r.akt=+alt.akt; if(alt.src&&alt.src!=="eigen") r.src=alt.src; }
   mut("eigene/"+id,r,false);
+  /* Das Bild der Originalquelle, falls der Rezept-Leser eins mitgebracht hat */
+  if(nf.bild&&!(S.bilder||{})[id]) mut("bilder/"+id,{u:nf.bild},false);
   if(S.geloescht&&S.geloescht[id]) grabsteinLoesen(id);
   if(!S.sammlung[id])mut("sammlung/"+id,Date.now(),false);
   nf=null; closeSheet(); go("rezepte");
@@ -2489,13 +2498,83 @@ function importEintrag(r){
     ma:mahlzeitenZu(typ),
     m:Array.isArray(r.m)&&r.m.length?r.m.filter(x=>+x>=1&&+x<=12).map(Number):ALL,
     min:+r.min||30,
+    akt:+r.akt>0?Math.round(+r.akt):undefined,
     p:+r.p||Math.round(proteinSchaetzen(z)),
+    pAuto:!(+r.p),          /* ohne Angabe rechnet die Lebensmitteltabelle */
     bl:[0,1,2].includes(r.bl)?r.bl:0,
     nut:Array.isArray(r.nut)?r.nut.filter(x=>NUT[x]):[],
     why:r.why||"Eingespielt.",
     z, s:alsListe(r.s).map(x=>String(x).trim().replace(/^\d+[.)]\s*/,"")).filter(Boolean),
     q:r.q?String(r.q):undefined,
     src:"eigen", port};
+}
+/* ===== Rezept fotografieren =====
+   Bis zu vier Fotos (Kochbuchseite, Screenshot, Zettel) werden am Handy auf
+   1600 Pixel verkleinert und an den Rezept-Leser geschickt. Der fragt Gemini
+   mit eurem kostenlosen Schlüssel und gibt dasselbe Format zurück wie das
+   Einspielen – importEintrag() macht daraus Rezepte. Danach öffnet sich das
+   erste im Formular: Was niemand gegengelesen hat, gehört nicht in den Plan. */
+const FOTO_MAX=4, FOTO_KANTE=1600;
+function fotoWaehlen(){
+  if(!cfg.leser){ alert("Dafür braucht es den Rezept-Leser. Trag ihn unter Mehr → Abgleich ein."); return; }
+  const inp=document.createElement("input");
+  inp.type="file"; inp.accept="image/*"; inp.multiple=true;
+  inp.onchange=()=>fotosSchicken([...(inp.files||[])].slice(0,FOTO_MAX));
+  inp.click();
+}
+function fotoVerkleinern(datei){
+  return new Promise((ok,nein)=>{
+    const url=URL.createObjectURL(datei), img=new Image();
+    img.onload=()=>{
+      const f=Math.min(1,FOTO_KANTE/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");
+      c.width=Math.round(img.width*f); c.height=Math.round(img.height*f);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg",0.82));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); nein(new Error("Das Foto ließ sich nicht öffnen.")); };
+    img.src=url;
+  });
+}
+function fotoBlatt(titel,text,knoepfe){
+  openSheet(`<div class="grab"></div><h2 style="font-size:20px">${titel}</h2>
+    <p class="note" style="margin:8px 0 14px">${text}</p>${knoepfe||""}`);
+}
+async function fotosSchicken(dateien){
+  if(!dateien.length) return;
+  fotoBlatt("Rezept wird gelesen …",`${dateien.length} Foto${dateien.length===1?"":"s"} unterwegs. Das dauert meist 10 bis 30 Sekunden.`);
+  let d;
+  try{
+    const bilder=await Promise.all(dateien.map(fotoVerkleinern));
+    const res=await fetch(cfg.leser.replace(/\/$/,"")+"/foto",{method:"POST",
+      headers:{"Content-Type":"application/json",...(cfg.appSchluessel?{"X-Kuechenplan":cfg.appSchluessel}:{})},
+      body:JSON.stringify({bilder})});
+    d=await res.json().catch(()=>({fehler:"Die Antwort des Rezept-Lesers war unlesbar."}));
+  }catch(e){ d={fehler:(e&&e.message&&/Foto/.test(e.message))?e.message:"Keine Verbindung zum Rezept-Leser."}; }
+  fotoErgebnis(d);
+}
+function fotoErgebnis(d){
+  const nochmal=`<button class="btn btn-primary btn-wide" onclick="fotoWaehlen()">Nochmal versuchen</button>
+    <button class="btn btn-wide btn-ghost" style="margin-top:6px" onclick="closeSheet()">Schließen</button>`;
+  if(!d||d.fehler||!Array.isArray(d.rezepte)){
+    const ohneSchluessel=d&&/GEMINI_KEY/.test(d.fehler||"");
+    fotoBlatt("Das hat nicht geklappt",esc((d&&d.fehler)||"Unbekannter Fehler.")
+      +(ohneSchluessel?" Wie der kostenlose Schlüssel hineinkommt, steht in der Doku unter „Foto-Upload einrichten“.":""),nochmal);
+    return;
+  }
+  const rein=d.rezepte.map(importEintrag).filter(Boolean);
+  if(!rein.length){ fotoBlatt("Kein Rezept erkannt","Auf den Fotos war kein Rezept mit Namen zu finden. Ist die Seite scharf und ganz im Bild?",nochmal); return; }
+  rein.forEach(x=>{
+    const {port,...rezept}=x;
+    if(rezept.akt===undefined) delete rezept.akt;
+    mut("eigene/"+rezept.id,rezept,false);
+    if(!S.sammlung[rezept.id]) mut("sammlung/"+rezept.id,Date.now(),false);
+  });
+  closeSheet();
+  meldung(rein.length===1?`„${rein[0].n}“ erkannt – bitte einmal gegenlesen.`
+    :`${rein.length} Rezepte erkannt. Das erste ist offen, die anderen stehen in der Sammlung.`);
+  rezeptBearbeiten(rein[0].id);
 }
 function importAusfuehren(){
   const roh=String((document.getElementById("imp")||{}).value||"").trim();
@@ -4772,7 +4851,7 @@ function bildPrompt(r){
 function bildGenUrl(r){
   const eig=(S.bilder||{})[r.id]||{};
   const seed=eig.seed||bildSeed(r.id);
-  return BILD_GEN+encodeURIComponent(bildPrompt(r))+`?width=640&height=480&seed=${seed}&nologo=true&model=flux`;
+  return BILD_GEN+encodeURIComponent(bildPrompt(r))+`?width=640&height=480&seed=${seed}&nologo=true`;
 }
 const mitgeliefertesBild=id=>!((S.bilder||{})[id]||{}).seed&&(REZEPTE.some(r=>r.id===id)||IDEEN.some(i=>i.id===id));
 let bildOk=null;
@@ -4975,6 +5054,7 @@ function vRezepte(){
     <input type="search" id="sq" placeholder="Rezept suchen" value="${esc(suche)}" oninput="sucheAendern(this.value)">
     <div class="row-btns" style="margin:10px 0 12px">
       <button class="btn btn-s" onclick="neuesRezept()">Eigenes Rezept anlegen</button>
+      <button class="btn btn-s" onclick="fotoWaehlen()">Rezept fotografieren</button>
       <button class="btn btn-s" onclick="resteKueche()">Was ist noch da?</button></div>
     <div class="chips" id="chipzeile">${chipsHtml()}</div>
     <div id="trefferliste">${trefferHtml()}</div>`;
@@ -6209,6 +6289,8 @@ const MEHR_BLATT={
         <div class="sect"><h2>Aus Link holen</h2></div>
         <label class="fl" for="leser">Adresse des Rezept-Lesers</label>
         <input type="url" id="leser" value="${esc(cfg.leser)}" placeholder="https://rezeptleser.dein-name.workers.dev">
+        <label class="fl" for="appschl">App-Schlüssel für Rezeptfotos <span class="leise">nur nötig, wenn im Worker APP_SCHLUESSEL gesetzt ist</span></label>
+        <input type="text" id="appschl" value="${esc(cfg.appSchluessel||"")}" autocomplete="off">
         <button class="btn btn-s" style="margin-top:8px" onclick="leserSpeichern();mehrZeigen()">Speichern</button>
         <p class="note" style="margin-top:9px">Damit füllt „Aus Link holen“ Zutaten und Zubereitung automatisch aus einer Rezeptseite. Ohne Eintrag funktioniert weiterhin „Rezepttext einfügen“.</p>
         <p class="note" style="margin-top:10px">Damit „Küchenplan“ im Teilen-Menü deines Handys auftaucht, muss die App über das Chrome-Menü installiert sein. Danach landet eine geteilte Seite direkt im Formular.</p>`
@@ -6281,6 +6363,7 @@ function cfgSpeichern(){
 }
 function leserSpeichern(){
   cfg.leser=document.getElementById("leser").value.trim().replace(/\/$/,"");
+  const schl=document.getElementById("appschl"); if(schl) cfg.appSchluessel=schl.value.trim();
   schreibenLokal(); render();
 }
 async function hochladen(){

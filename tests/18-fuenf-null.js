@@ -396,6 +396,36 @@ t("Der Abschluss merkt sich die Bilanz, die Serie zählt erfüllte Wochen", () =
   wahr(b.protein > 0 && b.von > 0, "mit Kennzahlen");
 });
 
+gruppe("Rezept fotografieren");
+t("Erkannte Rezepte landen in der Sammlung, das erste öffnet sich zum Gegenlesen", () => {
+  frisch();
+  A.fotoErgebnis({ rezepte: [
+    { n: "Linsensuppe", port: 4, akt: 15, min: 40, typ: "haupt", z: ["200 g rote Linsen", "1 Möhre"], s: ["Kochen."] },
+    { n: "Porridge", typ: "fruehstueck", z: ["50 g Haferflocken"] }] });
+  const l = Object.values(A.S.eigene).map(r => A.rezeptNorm(r));
+  gleich(l.length, 2);
+  const suppe = l.find(r => r.n === "Linsensuppe");
+  gleich(suppe.z[0][1], 50, "auf eine Portion heruntergerechnet");
+  gleich(suppe.akt, 15, "aktive Zeit aus dem Foto");
+  wahr(suppe.pAuto, "Protein rechnet die Tabelle");
+  wahr(A.S.sammlung[suppe.id], "in der Sammlung");
+  wahr(A.nf && A.nf.n === "Linsensuppe", "Formular offen");
+});
+t("Gegenlesen und Speichern behält, was das Foto mitgebracht hat", () => {
+  frisch();
+  A.fotoErgebnis({ rezepte: [{ n: "Kürbissuppe", akt: 20, m: [9, 10, 11], nut: ["eisen"], z: ["500 g Kürbis"] }] });
+  A.nfSpeichern();
+  const r = Object.values(A.S.eigene)[0];
+  gleich(r.akt, 20); gleich(r.m, [9, 10, 11]); gleich(r.nut, ["eisen"]);
+});
+t("Fehler werden verständlich gemeldet, ohne etwas anzulegen", () => {
+  frisch();
+  A.fotoErgebnis({ fehler: "Im Worker ist noch kein GEMINI_KEY hinterlegt." });
+  gleich(Object.keys(A.S.eigene).length, 0);
+  A.fotoErgebnis({ rezepte: [{ z: ["1 Ei"] }] });
+  gleich(Object.keys(A.S.eigene).length, 0, "ohne Namen kein Rezept");
+});
+
 gruppe("Ansichten");
 t("Woche, Regeln, Lebensmittel und Portionen zeichnen sich", () => {
   frisch();

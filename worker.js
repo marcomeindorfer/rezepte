@@ -6,6 +6,12 @@
      /?url=…               Rezept auslesen (schema.org, sonst YouTube, sonst Titel)
      /angebote?tage=14     Aldi-Süd-Angebote der nächsten Tage
      /feed?url=…           RSS oder Atom eines Blogs
+     POST /foto            Rezeptfotos lesen (Gemini, kostenloser Schlüssel)
+
+   Für /foto braucht der Worker unter Settings → Variables and Secrets:
+     GEMINI_KEY      (Secret) kostenloser Schlüssel aus aistudio.google.com
+     GEMINI_MODEL    (optional) Modellname, Standard „gemini-flash-latest“
+     APP_SCHLUESSEL  (optional, Secret) – wenn gesetzt, muss die App ihn mitschicken
 
    Alle Antworten sind JSON mit CORS-Kopf, auch die Fehlerfälle – die App soll
    nie auf eine Ausnahme laufen, sondern immer einen lesbaren Grund bekommen.
@@ -13,7 +19,8 @@
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, X-Kuechenplan",
   "Content-Type": "application/json; charset=utf-8"
 };
 const UA = {
@@ -23,11 +30,16 @@ const UA = {
 const MAX_ZEICHEN = 3_000_000;   /* Ein Prospekt-Portal kann riesig sein; irgendwo ist Schluss */
 
 export default {
-  async fetch(request) {
+  async fetch(request, env = {}) {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
 
     const anfrage = new URL(request.url);
     const pfad = anfrage.pathname.replace(/\/+$/, "") || "/";
+
+    if (pfad === "/foto") {
+      if (request.method !== "POST") return json({ fehler: "Fotos bitte per POST schicken." }, 405);
+      return json(...await fotoLesen(request, env));
+    }
 
     if (pfad === "/angebote") {
       return json(await angebote(+anfrage.searchParams.get("tage") || 14));
@@ -43,7 +55,7 @@ export default {
     }
 
     const ziel = anfrage.searchParams.get("url");
-    if (!ziel) return json({ status: "Der Rezept-Leser läuft.", routen: ["/?url=…", "/angebote?tage=14", "/feed?url=…&archiv=1"] });
+    if (!ziel) return json({ status: "Der Rezept-Leser läuft.", routen: ["/?url=…", "/angebote?tage=14", "/feed?url=…&archiv=1", "POST /foto"], foto: !!env.GEMINI_KEY });
 
     const geprueft = adressePruefen(ziel);
     if (geprueft.fehler) return json({ fehler: geprueft.fehler }, 400);
@@ -60,9 +72,10 @@ export default {
 
     if (/(?:^|\.)(youtube\.com|youtu\.be)$/.test(adresse.hostname)) return json(video(html, adresse));
 
-    const rezept = ausSchema(html);
-    if (rezept) return json(rezept);
-    return json(notbehelf(html, adresse));
+    const bild = bildVon(html, adresse);
+    const rezept = ausSchema(html, adresse);
+    if (rezept) return json({ ...rezept, bild: rezept.bild || bild });
+    return json({ ...notbehelf(html, adresse), bild });
   }
 };
 
@@ -80,13 +93,13 @@ function adressePruefen(roh) {
 }
 
 /* ---------- schema.org/Recipe aus den eingebetteten Daten lesen ---------- */
-function ausSchema(html) {
+function ausSchema(html, adresse) {
   const bloecke = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)];
   for (const b of bloecke) {
     let daten;
     try { daten = JSON.parse(b[1].trim().replace(/^\uFEFF/, "")); } catch { continue; }
     const treffer = suchen(daten);
-    if (treffer) return aufbereiten(treffer);
+    if (treffer) return aufbereiten(treffer, adresse);
   }
   return null;
 }
@@ -98,7 +111,7 @@ function suchen(k) {
   if (k["@graph"]) return suchen(k["@graph"]);
   return null;
 }
-function aufbereiten(r) {
+function aufbereiten(r, adresse) {
   const zutaten = [].concat(r.recipeIngredient || r.ingredients || [])
     .map(t => saeubern(String(t))).filter(Boolean);
   const schritte = flachSchritte(r.recipeInstructions)
@@ -110,6 +123,7 @@ function aufbereiten(r) {
     schritte,
     minuten: dauer(r.totalTime) || (dauer(r.cookTime) + dauer(r.prepTime)) || 0,
     portionen: portionen(r.recipeYield),
+    bild: schemaBild(r.image, adresse),
     hinweis: zutaten.length ? "" : "Die Seite liefert ein Rezept, aber keine Zutatenliste."
   };
 }
@@ -388,4 +402,90 @@ function notbehelf(html, adresse) {
     zutaten: [], schritte: [], minuten: 0, portionen: 0,
     hinweis: "Diese Seite liefert keine strukturierten Rezeptdaten. Name und Link sind übernommen, Zutaten musst du einfügen – am schnellsten über „Rezepttext einfügen“."
   };
+}
+
+/* Das Bild zum Rezept: aus schema.org (image kann Text, Liste oder Objekt sein),
+   sonst og:image. Nur https, damit die App es ohne Warnung anzeigen kann. */
+function schemaBild(img, adresse) {
+  const kandidat = Array.isArray(img) ? img[0] : img;
+  const u = kandidat && typeof kandidat === "object" ? (kandidat.url || kandidat.contentUrl) : kandidat;
+  return bildAdresse(u, adresse);
+}
+function bildVon(html, adresse) {
+  const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i);
+  const c = m && (m[0].match(/content=["']([^"']+)["']/i) || [])[1];
+  return bildAdresse(c, adresse);
+}
+function bildAdresse(u, adresse) {
+  if (!u || typeof u !== "string") return "";
+  try {
+    const url = new URL(u.replace(/&amp;/g, "&"), adresse);
+    return url.protocol === "https:" ? url.toString() : "";
+  } catch { return ""; }
+}
+
+/* ---------- Rezeptfotos lesen ----------
+   Die App schickt bis zu vier verkleinerte JPEG-Fotos als data-URL. Gemini liest
+   sie mit dem kostenlosen Schlüssel aus Google AI Studio (im kostenlosen Tarif
+   darf Google die Eingaben zur Verbesserung nutzen – für Kochbuchseiten ok).
+   Die Anleitung steht hier fest, nicht in der App: Sonst taugte der Worker als
+   offener Zugang zu eurem Schlüssel für beliebige Fragen. */
+const FOTO_ANLEITUNG = `Du liest Fotos von Rezepten (Kochbuchseiten, Screenshots, handgeschriebene Zettel)
+und gibst sie als JSON zurück: eine Liste, ein Eintrag je Rezept. Nur das JSON, nichts davor oder danach.
+
+Felder je Rezept:
+  n     Name des Rezepts (Pflicht)
+  port  Für wie viele Portionen die Mengen gelten (Zahl; bei Gebäck Stück oder Scheiben)
+  z     Zutaten als Liste von Zeilen, genau wie im Original: "200 g Möhren", "1/2 TL Zimt", "Salz"
+  s     Zubereitung als Liste, ein Schritt je Eintrag, ohne Nummer
+  min   Gesamtzeit in Minuten (Zubereitung plus Kochen/Backen, ohne Ruhen)
+  akt   Aktive Zeit in Minuten: nur Vorbereiten und Kochen, ohne Zeit im Ofen
+  typ   "haupt", "fruehstueck", "snack" oder "dessert"
+  m     Saisonmonate als Zahlen 1–12, ganzjährig alle zwölf
+  bl    Blähfaktor 0, 1 oder 2 (Kohl, Zwiebeln, Hülsenfrüchte eher 1 oder 2)
+  nut   Auffällige Nährstoffe aus: eisen, jod, omega3, folat, b12, calcium, zink, ballast
+  why   Ein Satz, warum das Rezept gut passt
+  q     Quelle, falls erkennbar ("Kochbuch, Seite 204")
+
+Keine Nährwerttabellen, Seitenzahlen oder Werbung übernehmen. Unleserliches nach bester Lesart.`;
+const FOTO_MAX = 4, FOTO_ZEICHEN = 6_000_000;
+
+async function fotoLesen(request, env) {
+  if (!env.GEMINI_KEY) return [{ fehler: "Im Worker ist noch kein GEMINI_KEY hinterlegt." }, 503];
+  if (env.APP_SCHLUESSEL && request.headers.get("X-Kuechenplan") !== env.APP_SCHLUESSEL)
+    return [{ fehler: "Falscher App-Schlüssel." }, 403];
+  let daten;
+  try { daten = await request.json(); } catch { return [{ fehler: "Die Anfrage war kein JSON." }, 400]; }
+  const bilder = [].concat((daten && daten.bilder) || []).slice(0, FOTO_MAX)
+    .map(d => String(d).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/))
+    .filter(Boolean);
+  if (!bilder.length) return [{ fehler: "Kein Foto in der Anfrage." }, 400];
+  if (bilder.reduce((a, m) => a + m[2].length, 0) > FOTO_ZEICHEN)
+    return [{ fehler: "Die Fotos sind zu groß. Die App verkleinert sie normalerweise selbst." }, 413];
+  const modell = env.GEMINI_MODEL || "gemini-flash-latest";
+  let res;
+  try {
+    res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modell) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: FOTO_ANLEITUNG }, ...bilder.map(m => ({ inline_data: { mime_type: m[1], data: m[2] } }))] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+      })
+    });
+  } catch { return [{ fehler: "Gemini war nicht erreichbar." }, 502]; }
+  if (res.status === 429) return [{ fehler: "Das kostenlose Tageslimit von Gemini ist erreicht. Morgen geht es wieder." }, 429];
+  if (!res.ok) return [{ fehler: "Gemini antwortet mit Fehler " + res.status + "." }, 502];
+  const antwort = await res.json().catch(() => null);
+  const kandidat = antwort && antwort.candidates && antwort.candidates[0];
+  const text = kandidat && kandidat.content && (kandidat.content.parts || []).map(p => p.text || "").join("");
+  if (!text) return [{ fehler: "Gemini hat nichts erkannt. Ist das Rezept gut lesbar im Bild?" }, 422];
+  let liste;
+  for (const v of [text, text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)]) {
+    try { liste = JSON.parse(v); break; } catch {}
+  }
+  if (liste && !Array.isArray(liste) && Array.isArray(liste.rezepte)) liste = liste.rezepte;
+  if (liste && !Array.isArray(liste) && liste.n) liste = [liste];
+  if (!Array.isArray(liste) || !liste.length) return [{ fehler: "Die Antwort ließ sich nicht lesen." }, 422];
+  return [{ rezepte: liste.slice(0, 10), modell }, 200];
 }
