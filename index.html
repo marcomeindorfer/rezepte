@@ -19,7 +19,7 @@
    nicht wie ein Systemdialog wirken. Darauf genau EINE Leitfarbe – ein tiefes
    Kräutergrün, das Fortschritt, Erledigtes und die aktive Leiste trägt.
    Die Kategorien kommen aus der Lebensmittelwelt statt aus der Systempalette:
-   Terracotta für Fleisch, Schiefergrau-Blau für Fisch, Bernstein für Angebote.
+   Terracotta für Fleisch, Schiefergrau-Blau für Fisch, Bernstein für Hinweise.
    Gefahr ist davon getrennt – Fleisch ist kein Fehler und darf nicht so aussehen.
    Alle Textfarben liegen über 4,5:1, die Kategoriefarben über 4,5:1 auf Weiß. */
 :root{
@@ -113,9 +113,6 @@ header h1{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .rh.warn{background:var(--sun-bg)}
 .rh.warn b{color:var(--sun)}
 
-/* Bio hat eine eigene Farbe – die Leitfarbe, weil es das ist, was wir wollen.
-   Die gewöhnliche Angebotspille bleibt bernstein. */
-.pill.bio{background:var(--herb-bg);color:var(--herb);border-color:var(--herb);font-weight:600}
 
 /* Thema der Woche über dem Ideenstrom */
 .themakarte{background:var(--card);border-radius:var(--r);padding:15px;margin-bottom:12px;box-shadow:var(--schatten);
@@ -439,7 +436,6 @@ input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 <nav id="nav"></nav>
 <div id="meldung" role="status" aria-live="polite"></div>
 <div id="sheet"></div>
-<input type="file" id="pdfwahl" accept="application/pdf,.pdf" multiple style="display:none">
 <input type="file" id="impdatei" accept="application/json,.json,text/plain,.txt" style="display:none">
 <script>
 const ALL=[1,2,3,4,5,6,7,8,9,10,11,12];
@@ -2055,7 +2051,7 @@ const LM_ZUSATZ=/\b(bio|tk|tiefgekühlt|frisch|frische|frischer|vorgegart|gegart
 const lmSchluessel=n=>String(n||"").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;].*$/,"")
   .replace(/-(?=\s|$)/g," ").replace(LM_ZUSATZ," ").replace(/\s+/g," ").trim();
 /* Sucht den Eintrag zu einem Zutatennamen: eigener Eintrag, genauer Name, Mehrzahl,
-   zuletzt das Wortende – „Bio-Rispentomaten“ sind Tomaten, wie beim Angebotsabgleich. */
+   zuletzt das Wortende – „Bio-Rispentomaten“ sind Tomaten. */
 let lmVersion=0;                       /* zählt mut() hoch, wenn sich ein Lebensmittel ändert */
 const _lmCache=new Map(); let _lmCacheFuer=null, _lmCacheV=-1;
 function lmFinden(name){
@@ -2613,7 +2609,7 @@ function importAusfuehren(){
   go("rezepte");
 }
 
-/* ===== Beilagen-Vielfalt, Angebote, Mehrwochenplanung ===== */
+/* ===== Beilagen-Vielfalt, Mehrwochenplanung ===== */
 
 const KH={nudeln:"Nudeln",reis:"Reis",kartoffeln:"Kartoffeln",getreide:"Getreide",brot:"Brot",huelsen:"Hülsenfrüchte",ohne:"Ohne Beilage"};
 /* Reihenfolge entscheidet: Dal mit Reis zählt als Reis, Linsensalat als Hülsenfrucht */
@@ -2645,216 +2641,6 @@ function khInWoche(w,ausser){
 function khOffen(w,ausser){
   const da=khInWoche(w,ausser);
   return ["nudeln","reis","kartoffeln","getreide","huelsen","brot"].filter(k=>!da[k]);
-}
-
-/* ===== Angebote: mehrere Prospekte mit eigenem Zeitraum ===== */
-/* S.angebote = { p_2026-08-15: {von, bis, items:[], quelle, geholt} } */
-const angeboteListe=()=>Object.entries(S.angebote||{})
-  .filter(([,p])=>p&&Array.isArray(p.items))
-  .map(([id,p])=>({id,...p}))
-  .sort((a,b)=>String(a.bis).localeCompare(String(b.bis)));
-
-/* toISOString() rechnet nach UTC um. Östlich von UTC+12 fällt die Ortszeit 12 Uhr
-   dort auf den Vortag, und die Wochenspanne begann am Sonntag statt am Montag.
-   Der Kalendertag muss aus den örtlichen Feldern kommen. */
-const isoTag=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const isoHeute=()=>isoTag(new Date());
-/* Montag und Sonntag der Planwoche, damit Angebote zur richtigen Woche passen */
-function wochenSpanne(w){
-  const d=new Date(); d.setHours(12,0,0,0);
-  d.setDate(d.getDate()-((d.getDay()+6)%7)+w*7);
-  const mo=new Date(d), so=new Date(d.getTime()+6*86400000);
-  return [isoTag(mo), isoTag(so)];
-}
-/* Ein Prospekt zählt für eine Woche, wenn sich die Zeiträume überschneiden */
-const deckt=(p,von,bis)=>(!p.bis||p.bis>=von)&&(!p.von||p.von<=bis);
-function angeboteFuerWoche(w){
-  const [von,bis]=wochenSpanne(w);
-  const treffer=angeboteListe().filter(p=>deckt(p,von,bis));
-  return [...new Set(treffer.flatMap(p=>p.items))];
-}
-function angeboteAktiv(w){
-  if(w===undefined) w=(typeof planWoche==="number"?planWoche:0);
-  const aus=angeboteFuerWoche(w);
-  if(aus.length) return aus;
-  /* Kein Prospekt für diese Woche: nichts hervorheben, statt Falsches zu zeigen */
-  return [];
-}
-const angebotBis=()=>{const l=angeboteListe();return l.length?l[l.length-1].bis:"";};
-const zeitraumText=p=>{
-  const f=d=>d?new Date(d).toLocaleDateString("de-DE",{day:"numeric",month:"numeric"}):"";
-  return p.von&&p.bis?f(p.von)+" bis "+f(p.bis):(p.bis?"bis "+f(p.bis):"ohne Zeitraum");
-};
-const wocheHatAngebote=w=>angeboteFuerWoche(w).length>0;
-
-/* Produktnamen bei Aldi tragen Marken und Größen mit sich. Deshalb wird
-   wortweise verglichen: "Meine Metzgerei Puten-Geschnetzeltes" trifft "Putenschnitzel". */
-/* Vier Buchstaben genügen, sonst fielen Feta, Reis und Eier durchs Raster.
-   Damit dabei keine Markennamen treffen, ist die Sperrliste entsprechend länger. */
-/* ---------- Bio ----------
-   Wir kaufen möglichst Bio. Steht ein Angebot in Bio da, ist das die Nachricht –
-   deshalb bekommt es überall eine eigene Kennzeichnung, nicht nur die übliche
-   Angebotspille. Erkannt wird am Wortanfang: „Biomilch" und „Bio-Möhren" zählen,
-   „Biskuit" nicht, weil dort kein Wort mit „bio" beginnt. */
-const BIO=/(^|[^a-zäöüß])(bio|öko|oeko)|demeter|naturland/i;
-const istBio=t=>BIO.test(String(t||""));
-/* Alle Bio-Posten des Prospekts einer Woche */
-const bioAngebote=(w)=>angeboteAktiv(w).filter(istBio);
-
-const ANG_STOPP=new Set(["meine","aldi","aktion","gramm","packung","frisch","deutscher","deutsche","marken",
- "artikel","produkt","stueck","sorten","verschiedene","classic","original","family","gutbio","bio","tiefgekuehlt",
- "gekuehlt","angebot","kracher","aktionspreis","preis","stueckpreis","ursprung","klasse","preise",
- "gold","neue","gute","fein","feine","natur","haus","land","alpen","best","beste","extra","pack","stk",
- "gross","klein","mini","maxi","hell","dunkel","zart","mild","edel","pure","plus","auch","ohne","voll",
- /* Beschreibende Wörter stehen auf beiden Seiten: im Prospekt „Saure Gurken“, im Rezept
-    „saure Sahne“. Blieben sie stehen, träfen sie einander – und ein Wort wie „saure“
-    sagt über die Ware nichts aus. */
- "saur","suess","scharf","wuerzig","rot","gelb","gruen","weiss","schwarz","braun","jung","alt","warm","kalt",
- "weich","hart","ganz","halb","gemahlen","gehackt","gerieben","getrocknet","gekocht","gebraten","geschaelt",
- "gewuerfelt","geschnitten","geraeuchert","gesalzen","cremig","locker","lecker","gross"]);
-/* Im Prospekt steht „frische Möhren“, in der Sperrliste steht „frisch“. Jede
-   Beugungsform von Hand nachzupflegen geht auf Dauer schief – deshalb wird die
-   Adjektivendung vor dem Vergleich abgeschnitten. */
-const angebotStamm=w=>w.replace(/(e|em|en|er|es)$/,"");
-const angebotTauglich=t=>t.length>=4&&!ANG_STOPP.has(t)&&!ANG_STOPP.has(angebotStamm(t));
-/* Ein Prospekt ist zur Hälfte Haushalts- und Drogerieware, und die trägt
-   Lebensmittelnamen am Wortende mit sich: „Gartenschlauch“ endet auf „lauch“,
-   „Zahnpasta“ auf „pasta“. Solche Wörter fliegen ganz raus, bevor überhaupt
-   verglichen wird – dieselbe Rangfolge, die auch `katFuer()` anwendet:
-   Drogerie und Haushalt stehen vor allem anderen. */
-const ANG_KEIN_ESSEN=/schlauch|schrank|regal|maschine|geraet|zahnpasta|zahncreme|creme$|lotion|shampoo|duschgel|seife|waschmittel|reiniger|batterie|leuchte|lampe|kissen|decke|handtuch|geschirr|besteck|pfanne|topfset|schneider|schaeler|reibe|presse|kocher|streuer|spender|thermometer|staubsauger|maeher|schere|zange|buerste|schwamm|windel|spielzeug|textil|shirt|hose|jacke|socken|stiefel|schuhe/;
-function angebotWorte(o){
-  return slug(o).split("_").filter(t=>angebotTauglich(t)&&!ANG_KEIN_ESSEN.test(t));
-}
-/* ---------- Wann passt ein Angebotswort zu einer Zutat? ----------
-   Früher galt: die Zutat enthält das Angebotswort irgendwo, oder die ersten sechs
-   Buchstaben stimmen überein. Beides ist zu grob. Ein Prospekt hat rund 950 Zeilen,
-   davon etwa 100 Lebensmittel – der Rest ist Haushaltsware. Und die trägt
-   Lebensmittelnamen im Wort: Zwiebelschneider, Kartoffelschäler, Butterdose,
-   Tomatenmesser. Über die ersten sechs Buchstaben traf davon jedes einzelne.
-   Ergebnis: es stand jede Woche alles im Angebot.
-
-   Deutsche Zusammensetzungen tragen ihre Bedeutung hinten. „Rispentomaten“ sind
-   Tomaten, „Tomatenmesser“ sind keine. Deshalb wird nur noch am Wortende
-   verglichen – damit fällt die ganze Geräteabteilung von allein weg. */
-const ANG_MEHRZAHL=/^(n|e|en|s|er|nen)$/;
-const gleichesWort=(a,b)=>{
-  if(a===b) return true;
-  const [k,l]=a.length<=b.length?[a,b]:[b,a];
-  return l.startsWith(k)&&ANG_MEHRZAHL.test(l.slice(k.length));
-};
-/* Wörter, deren Wortende in die Irre führt: Knoblauch ist kein Lauch, Kokosmilch
-   keine Milch. Sie zählen nur, wenn beide Wörter ganz übereinstimmen. */
-const ANG_NUR_GANZ=new Set(["knoblauch","schnittlauch","kokosmilch","mandelmilch","hafermilch","sojamilch",
- "reismilch","buttermilch","kokosnuss","kokosnuesse","muskatnuss","meerrettich","backpflaumen","erdmandeln"]);
-/* Fleisch und Fisch stehen im Prospekt als Zuschnitt: „Hähnchenbrustfilet“ soll
-   die Zutat „Hähnchenbrust“ treffen. Das ist der einzige Fall, in dem auch von
-   vorn verglichen wird – und nur, wenn der Rest genau ein Zuschnitt ist. */
-const ANG_SCHNITT=/^_?(filets?|steaks?|schnitzel|keulen?|schenkel|braten|hack|wuerfel|streifen|scheiben|stuecke|geschnetzeltes|medaillons?|ruecken|innenfilets?)$/;
-const angebotKopf=(lang,kurz)=>kurz.length>=4&&lang.length>=kurz.length+3&&lang.endsWith(kurz);
-const angebotSchnitt=(lang,kurz)=>kurz.length>=5&&lang.startsWith(kurz)&&ANG_SCHNITT.test(lang.slice(kurz.length));
-function angebotPasst(w,z){
-  if(gleichesWort(w,z)) return true;
-  if(ANG_NUR_GANZ.has(w)||ANG_NUR_GANZ.has(z)) return false;
-  const [kurz,lang]=w.length<=z.length?[w,z]:[z,w];
-  return angebotKopf(lang,kurz)||angebotSchnitt(lang,kurz);
-}
-/* Die Vergleichsstücke einer Zutat: der ganze Name und seine tauglichen Wörter.
-   Der ganze Name bleibt immer dabei, damit eine Zutat, die nur aus Sperrwörtern
-   besteht, nicht völlig ohne Vergleichsstück dasteht. */
-function zutatStuecke(name){
-  const a=slug(name); if(a.length<4) return null;
-  const teile=new Set([a]);
-  a.split("_").forEach(t=>{if(angebotTauglich(t))teile.add(t);});
-  return teile;
-}
-function zutatImAngebot(name,w){
-  const off=angeboteAktiv(w); if(!off.length) return "";
-  const teile=zutatStuecke(name); if(!teile) return "";
-  for(const o of off){
-    const worte=angebotWorte(o);
-    if(worte.some(x=>[...teile].some(z=>angebotPasst(x,z)))) return o;
-  }
-  return "";
-}
-function imAngebot(r,w){
-  const off=angeboteAktiv(w); if(!off.length||!r) return [];
-  const zut=new Set();
-  r.z.forEach(z=>{const t=zutatStuecke(z[0]); if(t) t.forEach(x=>zut.add(x));});
-  const treffer=[];
-  off.forEach(o=>{
-    const worte=angebotWorte(o); if(!worte.length) return;
-    if(worte.some(x=>[...zut].some(z=>angebotPasst(x,z)))) treffer.push(o);
-  });
-  return [...new Set(treffer)];
-}
-function angebotWeg(id){ mut("angebote/"+id,null); }
-function abgelaufeneWeg(){
-  const h=isoHeute();
-  const alt=angeboteListe().filter(p=>p.bis&&p.bis<h);
-  if(!alt.length){alert("Es ist nichts abgelaufen.");return;}
-  /* Einzeln löschen statt das ganze Feld neu zu schreiben – sonst überschreibt
-     ein Gerät mit veraltetem Stand Angebote, die es selbst noch nicht kennt. */
-  alt.forEach(p=>mut("angebote/"+p.id,null,false));
-  render();
-}
-function angeboteSpeichern(){
-  const roh=document.getElementById("angtext").value;
-  const von=(document.getElementById("angvon")||{}).value||"";
-  const bis=(document.getElementById("angbis")||{}).value||"";
-  const items=angeboteZerlegen(roh);
-  if(!items.length){ alert("Da war nichts Verwertbares dabei."); return; }
-  const id="p"+(bis||von||neueId(""));
-  mut("angebote/"+id,{von,bis,items,quelle:"eingetippt",geholt:Date.now()});
-  closeSheet();
-}
-function angeboteZerlegen(roh){
-  /* Preise zuerst entfernen, sonst zerbricht "1,29 €" am Komma */
-  return String(roh||"")
-    .replace(/\d+[.,]\d+[ \t]*(€|EUR)?/g," ")
-    .replace(/\b\d+[ \t]*(g|kg|ml|l|m|cm|x|er|St(ü|ue)ck|Pack(ung)?)\b/gi," ")
-    .split(/[\n,;]/)
-    .map(z=>z.trim().replace(/^[-–•*]\s*/,"").replace(/[-–:]\s*$/,"").trim())
-    .filter(z=>z.length>2).slice(0,600);
-}
-function angeboteBearbeiten(vorgabe){
-  const v=vorgabe||{von:"",bis:"",items:[]};
-  openSheet(`<div class="grab"></div><h2 style="font-size:20px">Prospekt hinzufügen</h2>
-    <p class="note" style="margin:8px 0 12px">Am schnellsten geht es mit dem PDF: Du kannst mehrere Wochenprospekte auf einmal auswählen, die App erkennt je Datei den Zeitraum. Von Hand eintippen funktioniert weiterhin.</p>
-    <div class="row-btns">
-      <button class="btn btn-s btn-primary" onclick="prospektWaehlen()">Prospekt-PDFs einlesen</button>
-      ${cfg.leser?`<button class="btn btn-s" onclick="angeboteHolen()">Von der Website holen</button>`:""}
-    </div>
-    <p class="note" id="pdfstand" style="margin-top:8px">Aldi Süd stellt die Prospekte für die kommenden drei Wochen bereit – lade sie zusammen herunter und wähle sie hier gemeinsam aus.</p>
-    <div style="display:flex;gap:10px;margin-top:12px">
-      <div style="flex:1"><label class="fl" for="angvon">Gültig ab</label><input type="date" id="angvon" value="${esc(v.von||"")}"></div>
-      <div style="flex:1"><label class="fl" for="angbis">Gültig bis</label><input type="date" id="angbis" value="${esc(v.bis||"")}"></div>
-    </div>
-    <label class="fl" for="angtext">Produkte</label>
-    <textarea id="angtext" rows="9" placeholder="Hähnchenbrustfilet&#10;Zucchini 1,29 €&#10;Lachsfilet&#10;Feta">${esc((v.items||[]).join("\n"))}</textarea>
-    <button class="btn btn-primary btn-wide" style="margin-top:10px" onclick="angeboteSpeichern()">Als Zeitraum speichern</button>
-    <button class="btn btn-wide btn-ghost" style="margin-top:6px" onclick="closeSheet()">Abbrechen</button>`);
-}
-async function angeboteHolen(){
-  const feld=document.getElementById("angtext");
-  if(!cfg.leser){alert("Dafür braucht es den Rezept-Leser unter Mehr.");return;}
-  feld.value="Wird versucht …";
-  try{
-    const res=await fetch(cfg.leser.replace(/\/$/,"")+"/angebote?tage=14");
-    const d=await res.json();
-    if(d.items&&d.items.length){
-      feld.value=d.items.join("\n");
-      const bis=document.getElementById("angbis"); if(d.bis&&bis)bis.value=d.bis;
-      const von=document.getElementById("angvon"); if(von&&!von.value)von.value=isoHeute();
-      alert(d.items.length+" Produkte aus den Angeboten der nächsten 14 Tage. Nicht Essbares stört nicht, es passt einfach auf keine Zutat. Zum Übernehmen speichern.");
-    }else{
-      feld.value="";
-      alert(d.fehler||d.hinweis||"Es kam nichts Verwertbares zurück. Trag die Angebote von Hand ein – das dauert zwei Minuten und ist verlässlicher.");
-    }
-  }catch(e){
-    feld.value="";
-    alert("Der Abruf hat nicht geklappt. Trag die Angebote von Hand ein.");
-  }
 }
 
 /* ===== Kleine Helfer für den Alltag ===== */
@@ -2944,131 +2730,6 @@ async function listeTeilen(){
     <p class="note" style="margin:8px 0 12px">Antippen markiert alles, dann kopieren.</p>
     <textarea rows="14" onclick="this.select()">${esc(t)}</textarea>
     <button class="btn btn-wide btn-ghost" style="margin-top:8px" onclick="closeSheet()">Schließen</button>`);
-}
-
-/* ===== Prospekt als PDF einlesen ===== */
-const PDFJS_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-const PDFJS_WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-let pdfLaden=null;
-
-function pdfBibliothek(){
-  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  if(pdfLaden) return pdfLaden;
-  pdfLaden=new Promise((ok,fehler)=>{
-    const s=document.createElement("script");
-    s.src=PDFJS_URL;
-    s.onload=()=>{
-      if(!window.pdfjsLib){ fehler(new Error("nicht geladen")); return; }
-      /* Ein Arbeiter von fremder Herkunft wird vom Browser abgelehnt. Der Umweg über
-         eine kleine lokale Datei, die den fremden Code nachlädt, ist erlaubt. */
-      try{
-        const brueckenCode='importScripts("'+PDFJS_WORKER+'");';
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([brueckenCode],{type:"application/javascript"}));
-      }catch(e){ window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER; }
-      ok(window.pdfjsLib);
-    };
-    s.onerror=()=>fehler(new Error("nicht erreichbar"));
-    document.head.appendChild(s);
-  });
-  return pdfLaden;
-}
-
-/* Zeilen aus den Textbausteinen einer Seite bilden – pdf.js liefert Schnipsel mit Koordinaten */
-function pdfZeilen(inhalt){
-  const zeilen=new Map();
-  inhalt.items.forEach(i=>{
-    const y=Math.round((i.transform&&i.transform[5])||0);
-    const schluessel=Math.round(y/4);
-    if(!zeilen.has(schluessel)) zeilen.set(schluessel,[]);
-    zeilen.get(schluessel).push({x:(i.transform&&i.transform[4])||0,t:i.str});
-  });
-  return [...zeilen.entries()].sort((a,b)=>b[0]-a[0])
-    .map(([,teile])=>teile.sort((a,b)=>a.x-b.x).map(t=>t.t).join(" ").replace(/\s+/g," ").trim())
-    .filter(Boolean);
-}
-/* Werbezeilen, Preise und Datumsangaben aussortieren */
-const PROSPEKT_RAUS=/^(bis zu|sparen|aktion|tiefpreis|deine|marken|zum|aldi preis|jederzeit|neu|nur|solange|angebot|im innenteil|mo\.|di\.|mi\.|do\.|fr\.|sa\.|so\.|ab |gültig|zzgl|versch|je |kg-preis|l-preis|stück-preis|preis je|www|seite|\*)/i;
-function prospektZeilen(zeilen){
-  const raus=[];
-  zeilen.forEach(z0=>{
-    const z=z0.replace(/\s{2,}/g," ").trim().replace(/^[*\s]+|[*\s]+$/g,"");
-    if(z.length<4||z.length>52) return;
-    if(!/[A-Za-zÄÖÜäöüß]{3}/.test(z)) return;
-    if(/^[\d.,%\-–\s€*]+$/.test(z)) return;
-    if(PROSPEKT_RAUS.test(z)) return;
-    if(/\d{1,2}\.\d{1,2}\./.test(z)) return;
-    if(z===z.toUpperCase()&&z.split(" ").length>4) return;
-    if(!raus.includes(z)) raus.push(z);
-  });
-  return raus;
-}
-
-function prospektWaehlen(){ const f=document.getElementById("pdfwahl"); if(f&&f.click){f.value="";f.click();} }
-
-/* "Gültig von Mo. 10.8. – Sa. 15.8." → Anfang und Ende */
-function prospektSpanne(text){
-  const m=text.match(/Gültig\s+von[^0-9]{0,12}(\d{1,2})\.(\d{1,2})\.?\s*[–-]\s*[^0-9]{0,12}(\d{1,2})\.(\d{1,2})\.?/i)
-       || text.match(/(\d{1,2})\.(\d{1,2})\.\s*[–-]\s*(\d{1,2})\.(\d{1,2})\./);
-  if(!m) return {von:"",bis:""};
-  return {von:datumBauen(+m[1],+m[2]), bis:datumBauen(+m[3],+m[4])};
-}
-/* Prospekte nennen nur Tag und Monat – das Jahr wird aus der Nähe zu heute erschlossen */
-function datumBauen(tag,monat){
-  if(!tag||!monat||monat>12||tag>31) return "";
-  const heute=new Date(); heute.setHours(12,0,0,0);
-  let best="", abstand=1e15;
-  [-1,0,1].forEach(v=>{
-    const d=new Date(heute.getFullYear()+v,monat-1,tag,12);
-    const a=Math.abs(d-heute);
-    if(a<abstand){abstand=a;best=isoTag(d);}
-  });
-  return best;
-}
-
-async function prospektLesen(dateien){
-  /* Robust gegen beides: FileList oder eine einzelne Datei */
-  const roh=!dateien?[]:(dateien.length!==undefined&&typeof dateien!=="string"?[...dateien]:[dateien]);
-  const liste=roh.filter(f=>/\.pdf$/i.test(f.name)||f.type==="application/pdf");
-  const stand=document.getElementById("pdfstand");
-  const melde=t=>{ if(stand)stand.textContent=t; };
-  if(!liste.length){ melde("Darunter war keine PDF-Datei."); return; }
-  melde("Programmteil zum Lesen von PDFs wird geladen …");
-  let pdfjs;
-  try{ pdfjs=await pdfBibliothek(); }
-  catch(e){ melde("Der PDF-Leser ließ sich nicht laden ("+((e&&e.message)||"unbekannt")+"). Dafür braucht es einmalig eine Internetverbindung."); return; }
-
-  const bericht=[];
-  for(let n=0;n<liste.length;n++){
-    const datei=liste[n];
-    try{
-      const puffer=await datei.arrayBuffer();
-      /* Auf dem Handy ist Arbeitsspeicher knapp: Schriften und Bilder werden nicht gebraucht */
-      const dok=await pdfjs.getDocument({data:new Uint8Array(puffer),disableFontFace:true,
-        isEvalSupported:false,useSystemFonts:false}).promise;
-      let zeilen=[], roh="";
-      for(let s=1;s<=dok.numPages;s++){
-        melde("Datei "+(n+1)+" von "+liste.length+", Seite "+s+" von "+dok.numPages+" …");
-        const inhalt=await (await dok.getPage(s)).getTextContent();
-        const z=pdfZeilen(inhalt);
-        roh+=z.join("\n")+"\n"; zeilen=zeilen.concat(z);
-      }
-      const produkte=prospektZeilen(zeilen);
-      const {von,bis}=prospektSpanne(roh);
-      if(!produkte.length){ bericht.push(datei.name+": nichts gefunden"); continue; }
-      const id="p"+(bis||von||("x"+n));
-      mut("angebote/"+id,{von,bis,items:produkte,quelle:datei.name.slice(0,60),geholt:Date.now()},false);
-      bericht.push((von&&bis?new Date(von).toLocaleDateString("de-DE")+"–"+new Date(bis).toLocaleDateString("de-DE"):"ohne Zeitraum")+": "+produkte.length+" Einträge");
-    }catch(e){ bericht.push(datei.name.slice(0,28)+": nicht lesbar ("+((e&&e.message)||"unbekannt").slice(0,60)+")"); }
-  }
-  melde(bericht.join(" · "));
-  render();
-  setTimeout(()=>{ closeSheet(); hinweisProspekt(bericht); },400);
-}
-function hinweisProspekt(bericht){
-  openSheet(`<div class="grab"></div><h2 style="font-size:20px">Prospekte eingelesen</h2>
-    <p class="note" style="margin:8px 0 12px">${bericht.map(esc).join("<br>")}</p>
-    <p class="note">Beim Wochenplan wird künftig automatisch der Prospekt herangezogen, der zur jeweiligen Woche gehört.</p>
-    <button class="btn btn-primary btn-wide" style="margin-top:12px" onclick="closeSheet();go('mehr')">Angebote ansehen</button>`);
 }
 
 /* ===== Rezeptquellen ===== */
@@ -3231,7 +2892,7 @@ function extraWaehlen(){
       return `<div class="rec ${kk}" onclick="extraSetzen('${r.id}')"><div class="rec-b">
         <div class="rec-t">${esc(r.n)}</div>
         <div class="rec-m">${TYP[typVon(r)]} · ${aktivMin(r)} Min</div>
-        <div class="rec-tags"><span class="tag ${tag}">${lbl}</span><span class="pill">${r.p} g Protein</span>${imAngebot(r).length?'<span class="tag t-sun">Im Angebot</span>':""}</div>
+        <div class="rec-tags"><span class="tag ${tag}">${lbl}</span><span class="pill">${r.p} g Protein</span></div>
       </div><span class="add-b">+</span></div>`;}).join("");
   };
   window.exq=v=>{q=v;const el=document.getElementById("extreffer");if(el)el.innerHTML=treffer();};
@@ -3333,7 +2994,7 @@ const slug=s=>String(s).toLowerCase().replace(/[äÄ]/g,"ae").replace(/[öÖ]/g,
 const START=["b1","b2","b5","b10x","l2","l4","f1","f4","m2","m5","v1","v2","v7","v10","v11"].filter(x=>x!=="b10x");
 const leer=()=>({
   sammlung:Object.fromEntries(START.map(i=>[i,Date.now()])),
-  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, angebote:{}, quellen:{}, extra:{}, listen:{}, regeln:{}, lebensmittel:{}, bilder:{}, kuehlschrank:{}, bilanz:{}, portionStd:2, portionHaupt:4, plan:{}, liste:{}, verlauf:{}, still:true,
+  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, quellen:{}, extra:{}, listen:{}, regeln:{}, lebensmittel:{}, bilder:{}, kuehlschrank:{}, bilanz:{}, portionStd:2, portionHaupt:4, plan:{}, liste:{}, verlauf:{}, still:true,
   route:[...ABT_STD],
   vorrat:Object.fromEntries(VORRAT_STD.map(v=>[slug(v.n),{...v,da:true}]))
 });
@@ -3449,14 +3110,6 @@ function lesenLokal(){
 function migrieren(){
   let neu=false;
   ["spaeter","archiv","geprueft","eigene","quellen","extra","listen","ideenWeg"].forEach(f=>{if(!S[f]){S[f]={};neu=true;}});
-  if(!S.angebote||Array.isArray(S.angebote)){S.angebote={};neu=true;}
-  /* Alter Stand: eine flache Liste ohne Zeitraum wird zu einem Prospekt */
-  if(S.angebote&&Array.isArray(S.angebote.items)){
-    const alt=S.angebote;
-    S.angebote={};
-    if(alt.items.length) S.angebote["p"+(alt.bis||"alt")]={von:"",bis:alt.bis||"",items:alt.items,quelle:"früherer Stand",geholt:alt.geholt||Date.now()};
-    neu=true;
-  }
   if(S.abgelehnt&&Object.keys(S.abgelehnt).length){
     Object.keys(S.abgelehnt).forEach(id=>{if(!S.archiv[id])S.archiv[id]=Date.now();});
     delete S.abgelehnt; neu=true;
@@ -3574,7 +3227,7 @@ function senden(pfad,wert){
 /* Liste und Plan bearbeiten beide Geräte gleichzeitig. Ohne Zeitstempel kann das
    Zusammenführen die zwei Stände nicht unterscheiden und nimmt immer den fernen –
    im Markt Abgehaktes stünde danach wieder offen da. */
-const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","angebote","regeln","lebensmittel","bilder","kuehlschrank","bilanz"]);
+const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","regeln","lebensmittel","bilder","kuehlschrank","bilanz"]);
 /* Rezepte haben ihre Grabsteine (S.geloescht) seit jeher. Alles andere hatte keine –
    und ohne sie macht das Zusammenführen jede Löschung der anderen Person rückgängig:
    Ein Eintrag, den nur noch diese Seite kennt, sieht genauso aus, ob ihn die eigene
@@ -3583,7 +3236,7 @@ const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","an
 /* Kürzer als bei Rezepten: ein Grabstein muss nur überleben, bis das andere Gerät
    das nächste Mal online ist. Sonst wächst die Sammlung mit jedem Listen-Neubau. */
 const WEG_FRIST=60;
-const WEG_FELDER=new Set(["plan","liste","vorrat","listen","extra","angebote","quellen","archiv","spaeter","geprueft","sammlung","verlauf"]);
+const WEG_FELDER=new Set(["plan","liste","vorrat","listen","extra","quellen","archiv","spaeter","geprueft","sammlung","verlauf"]);
 const wegSchluessel=(feld,id)=>feld+"__"+id;
 function grabstein(feld,id){
   const k=wegSchluessel(feld,id);
@@ -3914,11 +3567,6 @@ function wochenHinweise(){
   const raus=[];
   if(schnitt&&schnitt<proteinZiel()) raus.push({warn:true,t:`Ø ${schnitt} g Protein am Tag – Ziel sind ${proteinZiel()} g.`});
   if(belegt&&offen.length) raus.push({t:`Noch keine Beilage aus: ${offen.map(k=>KH[k]).join(", ")}.`});
-  if(wocheHatAngebote(planWoche)){
-    const bio=bioAngebote(planWoche).length;
-    raus.push({t:`Angebote für ${kwPlus(planWoche)} liegen vor – passende Gerichte sind gekennzeichnet.`
-      +(bio?` Davon ${bio} in Bio.`:"")});
-  }
   return raus;
 }
 /* Ein Chip je Regel: grün erfüllt, bernstein offen. Ein Tipp führt zu den Regeln. */
@@ -4127,8 +3775,8 @@ function waehle(k,mk){
     if(pool.length<4)pool=RZ().filter(passt);
     if(q)pool=pool.filter(r=>r.n.toLowerCase().includes(q.toLowerCase()));
     const fehlt=new Set(khOffen(planWoche,k));
-    /* Ganz oben steht, was der Woche noch fehlt, danach Angebote, dann Saison */
-    const rang=r=>(fehlt.has(khVon(r))?0:1)*8 + (imAngebot(r).length?0:1)*4 + (benutzt.has(r.id)?2:0) + (r.m.includes(m)?0:1);
+    /* Ganz oben steht, was der Woche noch fehlt, dann Saison */
+    const rang=r=>(fehlt.has(khVon(r))?0:1)*8 + (benutzt.has(r.id)?2:0) + (r.m.includes(m)?0:1);
     pool=pool.slice().sort((a,b)=>rang(a)-rang(b)||a.n.localeCompare(b.n));
     if(!pool.length)return `<div class="empty"><b>Nichts gefunden</b>Andere Schreibweise probieren.</div>`;
     return pool.map(r=>{const [lbl,tag,,kk]=KIND[r.k];
@@ -4355,14 +4003,11 @@ function wocheVorschlagen(opt={}){
   slots(w).forEach(k=>{const r=plan[k]&&R(plan[k].r);if(r&&slotMahl(k)==="a"){const b=khVon(r);khZahl[b]=(khZahl[b]||0)+1;}});
   const sorten=wochenSorten(w,plan);
   const neueSorten=r=>sortenVon(r).filter(s=>!sorten.has(s)).length;
-  const angebot={};
-  const imAng=r=>angebot[r.id]!==undefined?angebot[r.id]:(angebot[r.id]=imAngebot(r,w).length>0);
   const punkte=(r,mk)=>(r.m.includes(m)?1.5:0)
     +saisonPunkte(r,m)                                  /* Gemüse und Obst der Saison */
     +(andereWochen.has(r.id)?-2.5:0)
     +(kürzlich.has(r.id)?-2:0)
     +(S.still&&r.bl===2?-2:S.still&&r.bl===1?-0.5:0)
-    +(imAng(r)?4:0)                                      /* was gerade im Prospekt steht */
     -(mk==="a"?1.8*(khZahl[khVon(r)]||0):0)             /* Beilagen streuen */
     +Math.min(4,0.9*neueSorten(r))                      /* Gemüse und Obst, das die Woche noch nicht hat */
     +(opt.bonus?(+opt.bonus(r,mk)||0):0)
@@ -4523,12 +4168,10 @@ function assGruende(r,k){
   if(regel) g.push({t:"Regel: "+regel.n,gut:true});
   LUST.filter(l=>ass.lust.has(l.k)&&lustTrifft(l,r)).slice(0,2).forEach(l=>g.push({t:l.n}));
   fokusTrifft(r).slice(0,2).forEach(w=>g.push({t:"Fokus: "+w}));
-  if(imAngebot(r,planWoche).length) g.push({t:bioIm(r)?"Bio im Angebot":"Im Angebot",gut:true});
   if(saisonPunkte(r,monat())>0) g.push({t:"Saison"});
   if(!Object.values(S.verlauf||{}).some(v=>v.r===r.id)) g.push({t:"Neu für euch"});
   return g;
 }
-const bioIm=r=>imAngebot(r,planWoche).some(x=>istBio(x));
 
 function wocheAssistent(){
   ass={schritt:1,lust:new Set(),fokus:"",vorschlag:null,idx:0,angenommen:{},abgelehnt:new Set(),woche:planWoche,kuehlNeu:""};
@@ -5367,9 +5010,9 @@ const IDEEN=[
    noch nicht angenommen hatte. Das war Verwaltung, keine Entdeckung: Nach ein
    paar Wochen war der Stapel durch und der Reiter tot. Jetzt kommen hier nur
    Vorschläge her, die es in der Sammlung noch nicht gibt – aus dem Ideenpool,
-   passend zum Prospekt oder frisch aus den Blogs. Das Aussortieren alter
+   oder frisch aus den Blogs. Das Aussortieren alter
    Sammlungsrezepte ist nach „Mehr → Aufräumen" gezogen, wo Pflege hingehört. */
-let ideenModus="ideen";        /* ideen | angebote | netz */
+let ideenModus="ideen";        /* ideen | netz */
 let themaWahl=null;            /* von Hand gewähltes Thema, sonst das der Woche */
 const zuletztGekocht=id=>{const t=Object.entries(S.verlauf||{}).filter(([,v])=>v.r===id).map(([k])=>+k);return t.length?Math.max(...t):0;};
 
@@ -5401,16 +5044,6 @@ function ideenPool(thema){
     (a.id<b.id?-1:1));
 }
 const ideenZumThema=t=>ideenPool(t).filter(i=>i.thema===(t||themaAktiv().k));
-/* Ideen, für die diese Woche etwas im Prospekt steht. Der Treffer wird
-   mitgegeben, damit die Karte zeigen kann, worauf er beruht. */
-function ideenImAngebot(){
-  return IDEEN.filter(ideeOffen).map(i=>{
-    const treffer=(i.z||[]).map(([n])=>({n,a:zutatImAngebot(n,0)})).filter(x=>x.a);
-    return treffer.length?{idee:i,treffer}:null;
-  }).filter(Boolean).sort((a,b)=>
-    (b.treffer.some(x=>istBio(x.a))-a.treffer.some(x=>istBio(x.a))) || (b.treffer.length-a.treffer.length));
-}
-
 function ideeUebernehmen(id){
   const i=ideeVon(id); if(!i) return;
   /* Als eigenes Rezept ablegen: ab hier ist es ein Rezept wie jedes andere und
@@ -5476,10 +5109,8 @@ function themaWaehlen(){
 function vEntdecken(){
   const kopf=`<div class="toggle" style="width:100%;margin-bottom:12px">
       <button style="flex:1" aria-pressed="${ideenModus==="ideen"}" onclick="ideenModus='ideen';render()">Ideen</button>
-      <button style="flex:1" aria-pressed="${ideenModus==="angebote"}" onclick="ideenModus='angebote';render()">Im Angebot</button>
       <button style="flex:1" aria-pressed="${ideenModus==="netz"}" onclick="ideenModus='netz';render()">Aus dem Netz</button></div>`;
   if(ideenModus==="netz") return kopf+vNetz();
-  if(ideenModus==="angebote") return kopf+vIdeenAngebote();
 
   const thema=themaAktiv();
   const zumThema=ideenZumThema(thema.k);
@@ -5502,24 +5133,7 @@ function vEntdecken(){
     ${auffuellen.length?`<div class="sect"><h2>Auch neu</h2></div>${auffuellen.map(i=>ideenKarte(i)).join("")}`:""}
     ${zumThema.length>6?`<p class="note" style="margin-top:12px;text-align:center">Noch ${zumThema.length-6} weitere Ideen zu diesem Thema – sie rücken nach, sobald du oben entschieden hast.</p>`:""}`;
 }
-/* Ideen, für die diese Woche etwas günstig ist. Der Prospekt liegt ohnehin
-   schon eingelesen vor – das ist der Moment, in dem ein Vorschlag etwas wert ist. */
-function vIdeenAngebote(){
-  if(!angeboteAktiv(0).length)
-    return `<div class="empty"><b>Kein Prospekt für diese Woche</b>
-      Lies unter „Mehr → Angebote" den aktuellen Aldi-Prospekt ein. Danach stehen hier die Ideen, deren Zutaten gerade günstig sind.
-      <div style="margin-top:14px"><button class="btn btn-primary" onclick="mehrOeffnen('angebote')">Zu den Angeboten</button></div></div>`;
-  const treffer=ideenImAngebot();
-  if(!treffer.length)
-    return `<div class="empty"><b>Nichts Passendes im Prospekt</b>
-      Diese Woche trifft keine offene Idee auf ein Angebot. Sieh unter „Ideen" nach – oder nächste Woche wieder hier.</div>`;
-  return `<p class="note" style="margin-bottom:12px">${treffer.length} Idee${treffer.length===1?"":"n"}, deren Zutaten gerade im Prospekt stehen.</p>`
-    +treffer.slice(0,8).map(({idee,treffer:t})=>ideenKarte(idee,
-      (()=>{const bio=t.filter(x=>istBio(x.a));
-        return `<p class="note" style="margin-top:6px;color:var(--${bio.length?"herb":"sun"})">${
-          bio.length?"Bio im Angebot: "+bio.map(x=>esc(x.n)).join(", ")+(t.length>bio.length?" · außerdem im Angebot: "+t.filter(x=>!istBio(x.a)).map(x=>esc(x.n)).join(", "):"")
-                    :"Im Angebot: "+t.map(x=>esc(x.n)).join(", ")}</p>`;})())).join("");
-}
+
 
 /* ---------- Aufräumen: liegt jetzt unter „Mehr" ----------
    Karteileichen: lange in der Sammlung, nie oder ewig nicht gekocht, zuletzt
@@ -5760,7 +5374,7 @@ function listeBauen(){
       ziel.q+=menge;
       if(rezeptId&&!ziel.fuer.includes(rezeptId)) ziel.fuer.push(rezeptId);
     } else {
-      map.set(id,{n,q:menge,e:einheit,k:kat,on:false,ang:zutatImAngebot(n,planWoche)||"",
+      map.set(id,{n,q:menge,e:einheit,k:kat,on:false,
         fuer:rezeptId?[rezeptId]:[]});
     }
   };
@@ -5809,14 +5423,14 @@ function listeBauen(){
        wie sie eingetragen wurden. Sonst wäre jede Korrektur beim nächsten
        Aufbau der Liste wieder verschwunden. */
     if(alt&&alt.bearbeitet) liste[id]={...liste[id],n:alt.n,q:alt.q,e:alt.e,k:alt.k,
-      nach:alt.nach,ang:alt.ang,bearbeitet:true};
+      nach:alt.nach,bearbeitet:true};
   });
   Object.values(S.vorrat).filter(v=>!v.da).forEach(v=>{const id=slug(v.n+"_vorrat");
     /* Unscharfer statt exakter Namensvergleich – sonst landet neben „Aubergine“
        aus dem Vorrat noch eine zweite Zeile „Nachfüllen“, nur weil ein Rezept
        sie als „kleine Aubergine“ oder in der Mehrzahl führt. */
     if(!Object.values(liste).some(i=>gleicheZutat(i.n,v.n)))liste[id]={n:v.n,q:0,e:"",k:v.k,on:false,nach:true,
-      ang:zutatImAngebot(v.n,planWoche)||""};});
+      };});
   S.listeInfo={ausVorrat:ausVorrat.size,ausKuehlschrank:ausKuehl.size,gebaut:Date.now(),woche:planWoche};
   mut("liste",liste);closeSheet();go("einkauf");
 }
@@ -5845,7 +5459,7 @@ function vEinkauf(){
         const namen=fuer.map(x=>R(x)).filter(Boolean);
         return `<div class="itemrow">
         <button class="item ${i.on?"on":""}" onclick="posten('${id}',${!i.on})">
-        <span class="box">${IKON.haken}</span><span class="it-n">${esc(i.n)}${i.ang?`<span class="pill${istBio(i.ang)?" bio":""}" style="margin-left:7px;${istBio(i.ang)?"":"background:var(--sun-bg);color:var(--sun);border-color:var(--sun)"}" title="${esc(i.ang)}">${istBio(i.ang)?"Bio im Angebot":"Angebot"}</span>`:""}${i.gekauft&&!i.on?`<span class="pill" style="margin-left:7px">Nachkauf</span>`:""}</span></button>
+        <span class="box">${IKON.haken}</span><span class="it-n">${esc(i.n)}${i.gekauft&&!i.on?`<span class="pill" style="margin-left:7px">Nachkauf</span>`:""}</span></button>
         <button class="woher" onclick="postenWoher('${id}')" aria-label="Wofür ist das?">
           <span>${i.nach||!i.q?"nachfüllen":fmt(i.q,i.e)}</span>
           ${namen.length?`<span class="fuerwen">${namen.length===1?esc(namen[0].n.length>18?namen[0].n.slice(0,17)+"…":namen[0].n):namen.length+" Gerichte"}</span>`:""}
@@ -5861,8 +5475,6 @@ function vEinkauf(){
   const meta=[
     (S.listeInfo&&S.listeInfo.ausVorrat)?S.listeInfo.ausVorrat+" aus dem Vorrat gedeckt":"",
     (S.listeInfo&&S.listeInfo.ausKuehlschrank)?S.listeInfo.ausKuehlschrank+" aus dem Kühlschrank":"",
-    eintraege.filter(([,i])=>i.ang).length?eintraege.filter(([,i])=>i.ang).length+" im Prospekt":"",
-    eintraege.filter(([,i])=>i.ang&&istBio(i.ang)).length?eintraege.filter(([,i])=>i.ang&&istBio(i.ang)).length+" davon Bio":""
   ].filter(Boolean).join(" · ");
   return wahl+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline">
       <b style="font-size:17px">${fertig} von ${ges} erledigt</b><span class="note">${kwPlus(planWoche)}</span></div>
@@ -5911,8 +5523,7 @@ function postenWoher(id){
   };
   openSheet(`<div class="grab"></div>
     <h2 style="font-size:20px">${esc(i.n)}</h2>
-    <p class="note" style="margin:6px 0 14px">${i.q?fmt(i.q,i.e)+" insgesamt":"ohne feste Menge"}${i.gekauft?" · "+fmt(i.gekauft,i.e)+" schon gekauft":""}${i.ang?(istBio(i.ang)?" · steht als Bio im Prospekt":" · steht im Prospekt"):""}</p>
-    ${i.ang?`<p class="note" style="margin:-8px 0 14px;${istBio(i.ang)?"color:var(--herb)":""}">${esc(i.ang)}</p>`:""}
+    <p class="note" style="margin:6px 0 14px">${i.q?fmt(i.q,i.e)+" insgesamt":"ohne feste Menge"}${i.gekauft?" · "+fmt(i.gekauft,i.e)+" schon gekauft":""}</p>
     ${gerichte.length
       ? `<div class="sect"><h2>Wofür</h2></div>`+gerichte.map(r=>`<div class="meal">
           <div class="meal-main" onclick="closeSheet();detail('${r.id}')">
@@ -5959,7 +5570,7 @@ function manuell(){
   const [n,q,e]=z;
   el.value=""; if(mf) mf.value="";
   mut("liste/"+slug(n+"_manuell"),{n,q:q||0,e:e||"",k:zutatAbteilung(n),on:false,
-    nach:q?undefined:true,manuell:true,ang:zutatImAngebot(n,planWoche)||""});
+    nach:q?undefined:true,manuell:true});
   const neu=document.getElementById("mi"); if(neu&&neu.focus)neu.focus();
 }
 /* ---------- Einen einzelnen Posten ändern ----------
@@ -5980,8 +5591,6 @@ function postenBearbeiten(id){
     </div>
     <label class="fl" for="pbk" style="display:block;margin-top:10px">Abteilung</label>
     <select id="pbk">${S.route.map(k=>`<option value="${k}"${abteilungSicher(i.k)===k?" selected":""}>${esc(ABT[k]||k)}</option>`).join("")}</select>
-    ${i.ang?`<p class="note" style="margin-top:10px">Ist als Angebot markiert: ${esc(i.ang)}</p>
-      <button class="btn btn-s" style="margin-top:6px" onclick="postenAngebotWeg('${id}')">Stimmt nicht – Hinweis entfernen</button>`:""}
     <button class="btn btn-primary btn-wide" style="margin-top:14px" onclick="postenSpeichern('${id}')">Speichern</button>
     <p class="note" style="margin-top:7px">Geändertes bleibt stehen, auch wenn die Liste neu gebaut wird.</p>
     <button class="btn btn-wide" style="margin-top:10px" onclick="postenEntfernen('${id}')">Posten entfernen</button>
@@ -6000,12 +5609,6 @@ function postenSpeichern(id){
   closeSheet();
 }
 function postenEntfernen(id){ mut("liste/"+id,null); closeSheet(); }
-/* Eine falsche Angebotsmarkierung soll man loswerden, ohne den Prospekt anzufassen */
-function postenAngebotWeg(id){
-  const i=(S.liste||{})[id]; if(!i) return;
-  mut("liste/"+id,{...i,ang:"",bearbeitet:true});
-  postenBearbeiten(id);
-}
 /* Eine Abteilung, die es im Laufplan wirklich gibt */
 function abteilungSicher(k){
   if(S.route.includes(k)) return k;
@@ -6021,8 +5624,6 @@ function zutatAbteilung(n){ try{ return katFuer(n); }catch(e){ return "so"; } }
 function vMehr(){
   const fehlt=Object.values(S.vorrat).filter(v=>!v.da).length;
   const vorrat=Object.keys(S.vorrat||{}).length;
-  const prospekte=angeboteListe().length;
-  const bioDaZahl=bioAngebote(0).length;
   const blogs=Object.values(S.quellen||{}).filter(q=>q.an).length||QUELLEN_START.length;
   const eigene=Object.keys(S.eigene||{}).length;
   const arch=Object.keys(S.archiv||{}).length;
@@ -6042,7 +5643,6 @@ function vMehr(){
     <div class="sect"><h2>Verwalten</h2></div>
     <div class="zeilen">
       ${zeile("Vorrat",fehlt?fehlt+" fehlen":vorrat+" Dinge","mehrOeffnen('vorrat')",!!fehlt)}
-      ${zeile("Angebote",bioDaZahl?bioDaZahl+" Bio im Angebot":(prospekte?prospekte+(prospekte===1?" Prospekt":" Prospekte"):"keins"),"mehrOeffnen('angebote')")}
       ${zeile("Rezeptquellen",blogs+" Blogs","quellenVerwalten()")}
       ${zeile("Eigene Rezepte",eigene+" angelegt","mehrOeffnen('eigene')")}
       ${zeile("Aufräumen",aufraeum?aufraeum+" zu sichten":"nichts offen","mehrOeffnen('aufraeumen')",!!aufraeum)}
@@ -6260,26 +5860,6 @@ const MEHR_BLATT={
           <button class="btn btn-ghost btn-s" onclick="vorratWeg('${id}')" aria-label="entfernen">${IKON.kreuz}</button></div>`).join("")}`).join("")
       +blattFuss;
   },
-  angebote(){
-    const l=angeboteListe();
-    return blattKopf("Angebote bei Aldi Süd",
-      l.length?`${l.length===1?"Ein Prospekt":l.length+" Prospekte"} hinterlegt. Passende Posten werden auf der Einkaufsliste gekennzeichnet.`
-             :"Aldi Süd stellt die Prospekte für drei Wochen im Voraus bereit – lade sie zusammen herunter und lies sie in einem Rutsch ein.")
-      +(l.length?`<div class="card" style="margin-bottom:12px">${l.map(pr=>{
-          const passt=[0,1,2].filter(w=>{const [v,bb]=wochenSpanne(w);return deckt(pr,v,bb);}).map(w=>kwPlus(w));
-          return `<div class="ingline"><span><b>${esc(zeitraumText(pr))}</b><br><span class="note">${pr.items.length} Einträge${passt.length?" · "+passt.join(", "):" · keine Planwoche"}</span></span>
-            <span><button class="btn btn-s" onclick="angebotWeg('${pr.id}');mehrZeigen()" aria-label="entfernen">${IKON.kreuz}</button></span></div>`;}).join("")}</div>`:"")
-      +(()=>{const bio=bioAngebote(0);
-        if(!bio.length) return angeboteAktiv(0).length
-          ? `<p class="note" style="margin-bottom:12px">Im Prospekt dieser Woche steht nichts in Bio.</p>` : "";
-        return `<div class="sect"><h2>Bio im Angebot</h2><span class="rec-m">${bio.length}</span></div>
-          <div class="card" style="margin-bottom:12px">${bio.slice(0,20).map(x=>
-            `<div class="ingline"><span>${esc(x)}</span><span class="pill bio">Bio</span></div>`).join("")}
-          ${bio.length>20?`<p class="note" style="margin-top:8px">und ${bio.length-20} weitere</p>`:""}</div>`;})()
-      +`<button class="btn btn-wide btn-primary" onclick="angeboteBearbeiten()">Prospekt hinzufügen</button>
-        ${l.length?`<button class="btn btn-wide" style="margin-top:6px" onclick="abgelaufeneWeg();mehrZeigen()">Abgelaufene löschen</button>`:""}`
-      +blattFuss;
-  },
   eigene(){
     return blattKopf("Eigene Rezepte",`${Object.keys(S.eigene||{}).length} selbst angelegt. Sie gleichen sich wie alles andere auf beide Handys ab.`)
       +`<button class="btn btn-wide btn-primary" onclick="mehrSchliessen();neuesRezept()">Neues Rezept anlegen</button>
@@ -6389,11 +5969,8 @@ render();
 if(!shareAufnehmen()){}
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 (function(){
-  const p=document.getElementById("pdfwahl"); if(p) p.onchange=()=>prospektLesen(p.files);
   const i=document.getElementById("impdatei"); if(i) i.onchange=()=>importDateiLesen(i.files&&i.files[0]);
 })();
-/* Der frühere zweite Block hat den richtigen Handler überschrieben und eine
-   einzelne Datei statt der Dateiliste übergeben – prospektLesen brach damit ab. */
 if(basis())verbinden();
 
 </script>

@@ -4,7 +4,6 @@
 
      /                     Statusmeldung
      /?url=…               Rezept auslesen (schema.org, sonst YouTube, sonst Titel)
-     /angebote?tage=14     Aldi-Süd-Angebote der nächsten Tage
      /feed?url=…           RSS oder Atom eines Blogs
      POST /foto            Rezeptfotos lesen (Gemini, kostenloser Schlüssel)
 
@@ -27,7 +26,7 @@ const UA = {
   "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36",
   "Accept-Language": "de-DE,de;q=0.9,en;q=0.8"
 };
-const MAX_ZEICHEN = 3_000_000;   /* Ein Prospekt-Portal kann riesig sein; irgendwo ist Schluss */
+const MAX_ZEICHEN = 3_000_000;   /* Manche Seiten sind riesig; irgendwo ist Schluss */
 
 export default {
   async fetch(request, env = {}) {
@@ -41,9 +40,6 @@ export default {
       return json(...await fotoLesen(request, env));
     }
 
-    if (pfad === "/angebote") {
-      return json(await angebote(+anfrage.searchParams.get("tage") || 14));
-    }
     if (pfad === "/feed") {
       const q = anfrage.searchParams.get("url");
       if (!q) return json({ fehler: "Kein url-Parameter angegeben." }, 400);
@@ -55,7 +51,7 @@ export default {
     }
 
     const ziel = anfrage.searchParams.get("url");
-    if (!ziel) return json({ status: "Der Rezept-Leser läuft.", routen: ["/?url=…", "/angebote?tage=14", "/feed?url=…&archiv=1", "POST /foto"], foto: !!env.GEMINI_KEY });
+    if (!ziel) return json({ status: "Der Rezept-Leser läuft.", routen: ["/?url=…", "/feed?url=…&archiv=1", "POST /foto"], foto: !!env.GEMINI_KEY });
 
     const geprueft = adressePruefen(ziel);
     if (geprueft.fehler) return json({ fehler: geprueft.fehler }, 400);
@@ -183,56 +179,6 @@ function video(html, adresse) {
       ? "Aus der Videobeschreibung gelesen – bitte gegenprüfen."
       : "Das Video nennt keine Zutaten in der Beschreibung. Der Rohtext steht unten, falls dort etwas brauchbar ist."
   };
-}
-
-/* ---------- Aldi-Süd-Angebote ----------
-   Die Angebotsseiten sind datumsbasiert. Produktnamen stecken in Links der Form
-   /produkt/<name>-<artikelnummer>. Nicht Essbares stört nicht: es passt später
-   auf keine Zutat. Antwortformat: { items:[…], bis:"JJJJ-MM-TT" } */
-const isoDatum = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-function nameAusSlug(s) {
-  return s.replace(/-/g, " ").replace(/\s+/g, " ").trim()
-    .replace(/^\w/, c => c.toUpperCase());
-}
-function produkteAusHtml(html) {
-  const raus = new Set();
-  for (const m of String(html).matchAll(/\/produkt\/([a-z0-9äöüß-]{3,80}?)-\d{5,}/gi)) {
-    const n = nameAusSlug(m[1]);
-    if (n.length >= 3) raus.add(n);
-  }
-  return [...raus];
-}
-async function angebote(tage) {
-  const spanne = Math.min(21, Math.max(1, tage || 14));
-  const heute = new Date();
-  const tagesListe = [];
-  for (let i = 0; i < spanne; i++) tagesListe.push(isoDatum(new Date(heute.getTime() + i * 86400000)));
-
-  const gefunden = new Set();
-  let erreicht = 0, bis = "";
-  /* In Häppchen abfragen: ein Worker darf nur begrenzt viele Unteranfragen stellen */
-  for (let i = 0; i < tagesListe.length; i += 5) {
-    const teil = tagesListe.slice(i, i + 5);
-    await Promise.all(teil.map(async datum => {
-      try {
-        const res = await fetch("https://www.aldi-sued.de/de/angebote/" + datum + ".html", { headers: UA, cf: { cacheTtl: 3600 } });
-        if (!res.ok) return;
-        const html = (await res.text()).slice(0, MAX_ZEICHEN);
-        const p = produkteAusHtml(html);
-        if (!p.length) return;
-        p.forEach(x => gefunden.add(x));
-        erreicht++;
-        if (datum > bis) bis = datum;
-      } catch (e) { /* einzelner Tag darf ausfallen */ }
-    }));
-  }
-  if (!gefunden.size) {
-    return { items: [], bis: "",
-      hinweis: erreicht
-        ? "Die Angebotsseiten waren erreichbar, nannten aber keine Produkte. Trag die Angebote von Hand ein oder lies das Prospekt-PDF ein – das ist ohnehin verlässlicher."
-        : "Die Angebotsseiten von Aldi Süd waren nicht erreichbar. Das Prospekt-PDF einzulesen ist der verlässlichere Weg." };
-  }
-  return { items: [...gefunden].sort(), bis, quelle: "aldi-sued.de" };
 }
 
 /* ---------- RSS und Atom ----------

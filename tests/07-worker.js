@@ -17,7 +17,7 @@ function fetch() { return Promise.reject(new Error("kein Netz im Test")); }
 
 var quellText = read("worker.js").replace(/export default/, "globalThis.WORKER =");
 var namen = ["adressePruefen", "dauer", "portionen", "saeubern", "ausSchema", "suchen", "aufbereiten",
-  "flachSchritte", "video", "notbehelf", "produkteAusHtml", "nameAusSlug", "feedZerlegen", "isoDatum", "PRIVAT",
+  "flachSchritte", "video", "notbehelf", "feedZerlegen", "PRIVAT",
   "rezeptVerdacht", "titelAusAdresse", "norm", "schemaBild", "bildVon", "fotoLesen"];
 (0, eval)(quellText + ";globalThis.W={" + namen.map(n => `get ${n}(){return ${n}}`).join(",") + "};");
 
@@ -141,24 +141,6 @@ t("Aus einer Videobeschreibung werden Mengenzeilen gefischt", () => {
   const r = W.video(html, { hostname: "youtube.com" });
   gleich(r.name, "Schnelles Dal");
   gleich(r.zutaten, ["200 g Linsen", "1 Zwiebel"]);
-});
-
-gruppe("Aldi-Angebote");
-t("Produktnamen werden aus Produktlinks gelesen", () => {
-  const html = `<a href="/de/produkt/bio-moehren-1kg-123456.html">…</a>
-                <a href="/de/produkt/rote-linsen-500g-987654.html">…</a>
-                <a href="/de/angebote/2026-08-17.html">kein Produkt</a>`;
-  gleich(W.produkteAusHtml(html), ["Bio moehren 1kg", "Rote linsen 500g"]);
-});
-t("Dubletten erscheinen nur einmal", () => {
-  const html = `<a href="/produkt/moehren-111111.html">a</a><a href="/produkt/moehren-111111.html">b</a>`;
-  gleich(W.produkteAusHtml(html).length, 1);
-});
-t("Eine Seite ohne Produkte liefert eine leere Liste", () => {
-  gleich(W.produkteAusHtml("<html>nichts</html>"), []);
-});
-t("Das Datumsformat passt zu dem der App", () => {
-  gleich(W.isoDatum(new Date(2026, 7, 3)), "2026-08-03");
 });
 
 gruppe("Blog-Feeds");

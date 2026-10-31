@@ -1,5 +1,5 @@
 /* Zwei Zusagen dieser Version: „Aus dem Netz" liefert auch Älteres und holt von
-   allein nach – und ein Bio-Angebot ist überall als solches zu erkennen. */
+   allein nach. */
 load("tests/harness.js");
 
 const TAG = 86400000;
@@ -152,86 +152,5 @@ t("Eine Quelle ohne Antwort wird als Fehler gemeldet, die andere zählt", () => 
   } finally { globalThis.fetch = echt; }
 });
 
-
-gruppe("Bio erkennen");
-t("Bio wird als eigenes Wort erkannt", () => {
-  wahr(A.istBio("Bio-Möhren 1 kg"), "Bio-Möhren");
-  wahr(A.istBio("BIO Vollmilch 3,8 %"), "Großschreibung");
-  wahr(A.istBio("Naturland Hafermilch"), "Naturland");
-  wahr(A.istBio("Demeter Joghurt"), "Demeter");
-  wahr(A.istBio("Öko-Eier"), "Öko");
-});
-t("Zusammengeschriebenes Bio zählt mit", () => {
-  wahr(A.istBio("Biomilch 1 l"), "Biomilch");
-  wahr(A.istBio("Bioland Weizenmehl"), "Bioland");
-  wahr(A.istBio("Kartoffeln, Bioqualität"), "Bioqualität");
-});
-t("Wörter, die Bio nur enthalten, zählen nicht", () => {
-  wahr(!A.istBio("Biskuitrolle"), "Biskuit");
-  wahr(!A.istBio("Kombinationsangebot"), "Kombination");
-  wahr(!A.istBio("Champignons 250 g"), "gewöhnliches Produkt");
-  wahr(!A.istBio(""), "leer");
-  wahr(!A.istBio(null), "nichts");
-});
-
-gruppe("Bio im Angebot");
-function mitProspekt(items) {
-  frisch();
-  const heute = new Date(), bis = new Date(Date.now() + 5 * TAG);
-  A.S.angebote = { p1: { von: iso(heute), bis: iso(bis), items, quelle: "Test", geholt: Date.now() } };
-}
-t("Bio-Posten werden aus dem Prospekt herausgezogen", () => {
-  mitProspekt(["Bio-Möhren 1 kg", "Hähnchenbrust 500 g", "Bio Naturjoghurt 500 g"]);
-  gleich(A.bioAngebote(0).length, 2);
-});
-t("Die Einkaufsliste kennzeichnet Bio anders als ein gewöhnliches Angebot", () => {
-  mitProspekt(["Bio-Möhren 1 kg", "Zwiebeln 2 kg"]);
-  A.S.liste = {
-    a: { n: "Möhren", q: 300, e: "g", k: "og", on: false, ang: "Bio-Möhren 1 kg" },
-    b: { n: "Zwiebeln", q: 2, e: "Stk", k: "og", on: false, ang: "Zwiebeln 2 kg" }
-  };
-  A.tab = "einkauf"; A.einkaufAnsicht = "woche";
-  const html = A.vEinkauf();
-  wahr(/Bio im Angebot/.test(html), "keine Bio-Kennzeichnung");
-  wahr(/pill bio/.test(html), "keine eigene Gestaltung");
-  wahr(/>Angebot</.test(html), "gewöhnliches Angebot fehlt");
-  wahr(/1 davon Bio/.test(html), "Zählung im Kopf fehlt: " + (html.match(/note[^>]*>([^<]*Prospekt[^<]*)</) || [])[1]);
-});
-t("Der Wochenhinweis nennt die Zahl der Bio-Angebote", () => {
-  mitProspekt(["Bio-Möhren 1 kg", "Bio-Hafermilch", "Nudeln 500 g"]);
-  const h = A.wochenHinweise().map(x => x.t).join(" ");
-  wahr(/Davon 2 in Bio/.test(h), "gefunden: " + h);
-});
-t("Das Angebotsblatt führt Bio zuerst auf", () => {
-  mitProspekt(["Nudeln 500 g", "Bio-Möhren 1 kg"]);
-  const blatt = A.MEHR_BLATT.angebote();
-  wahr(/Bio im Angebot/.test(blatt), "kein Bio-Abschnitt");
-  wahr(blatt.indexOf("Bio-Möhren") < blatt.indexOf("Prospekt hinzufügen"), "Bio steht nicht oben");
-});
-t("Ohne Bio sagt das Blatt das ehrlich", () => {
-  mitProspekt(["Nudeln 500 g", "Zwiebeln 2 kg"]);
-  wahr(/nichts in Bio/.test(A.MEHR_BLATT.angebote()), "keine ehrliche Meldung");
-});
-t("Die Mehr-Übersicht zeigt Bio statt der Prospektzahl", () => {
-  mitProspekt(["Bio-Möhren 1 kg"]);
-  wahr(/1 Bio im Angebot/.test(A.vMehr()), "Bio nicht in der Übersicht");
-});
-t("Im Entdecken-Angebotsteil stehen Bio-Treffer oben und grün", () => {
-  mitProspekt(["Bio Kichererbsen 400 g", "Nudeln 500 g"]);
-  A.tab = "entdecken"; A.ideenModus = "angebote";
-  const treffer = A.ideenImAngebot();
-  wahr(treffer.length, "kein Treffer");
-  const html = A.vEntdecken();
-  wahr(/Bio im Angebot:/.test(html), "keine Bio-Zeile auf der Karte");
-  A.ideenModus = "ideen";
-});
-t("Ein Posten ohne Bio bleibt bernsteinfarben gekennzeichnet", () => {
-  mitProspekt(["Nudeln 500 g"]);
-  A.S.liste = { a: { n: "Nudeln", q: 500, e: "g", k: "tr", on: false, ang: "Nudeln 500 g" } };
-  A.tab = "einkauf"; A.einkaufAnsicht = "woche";
-  const html = A.vEinkauf();
-  wahr(!/pill bio/.test(html), "fälschlich als Bio gekennzeichnet");
-  wahr(/var\(--sun\)/.test(html), "gewöhnliche Angebotsfarbe fehlt");
-});
 
 bilanz();

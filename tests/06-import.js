@@ -65,47 +65,6 @@ t("Mehrzahl und Einzahl treffen dieselbe Abteilung", () => {
   gleich(A.katFuer("Möhre"), A.katFuer("Möhren"));
 });
 
-gruppe("Prospekte und Zeiträume");
-const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-t("Die Wochenspanne läuft von Montag bis Sonntag", () => {
-  const [mo, so] = A.wochenSpanne(0);
-  const dMo = new Date(mo + "T12:00:00"), dSo = new Date(so + "T12:00:00");
-  gleich(dMo.getDay(), 1, "Montag");
-  gleich(dSo.getDay(), 0, "Sonntag");
-  gleich(Math.round((dSo - dMo) / 86400000), 6, "sechs Tage Abstand");
-});
-t("Die Spanne der Folgewochen liegt genau eine Woche später", () => {
-  const [mo0] = A.wochenSpanne(0), [mo1] = A.wochenSpanne(1), [mo2] = A.wochenSpanne(2);
-  gleich(Math.round((new Date(mo1 + "T12:00:00") - new Date(mo0 + "T12:00:00")) / 86400000), 7);
-  gleich(Math.round((new Date(mo2 + "T12:00:00") - new Date(mo1 + "T12:00:00")) / 86400000), 7);
-});
-t("Heute liegt in der Spanne der laufenden Woche", () => {
-  const [mo, so] = A.wochenSpanne(0);
-  const heute = iso(new Date());
-  wahr(heute >= mo && heute <= so, heute + " nicht zwischen " + mo + " und " + so);
-});
-t("Ein Prospekt gilt bei Überschneidung", () => {
-  wahr(A.deckt({ von: "2026-08-10", bis: "2026-08-16" }, "2026-08-10", "2026-08-16"), "deckungsgleich");
-  wahr(A.deckt({ von: "2026-08-14", bis: "2026-08-20" }, "2026-08-10", "2026-08-16"), "teilweise");
-  wahr(!A.deckt({ von: "2026-08-17", bis: "2026-08-23" }, "2026-08-10", "2026-08-16"), "danach");
-  wahr(!A.deckt({ von: "2026-08-01", bis: "2026-08-07" }, "2026-08-10", "2026-08-16"), "davor");
-});
-t("Jede Woche sieht nur ihren eigenen Prospekt", () => {
-  frisch();
-  const [mo0, so0] = A.wochenSpanne(0), [mo1, so1] = A.wochenSpanne(1);
-  A.S.angebote = {
-    p0: { von: mo0, bis: so0, items: ["Möhren"], quelle: "diese Woche", geholt: 1 },
-    p1: { von: mo1, bis: so1, items: ["Lauch"], quelle: "nächste Woche", geholt: 1 }
-  };
-  gleich(A.angeboteFuerWoche(0), ["Möhren"]);
-  gleich(A.angeboteFuerWoche(1), ["Lauch"]);
-});
-t("Ohne passenden Prospekt wird nichts hervorgehoben", () => {
-  frisch();
-  A.S.angebote = { p9: { von: "2020-01-01", bis: "2020-01-07", items: ["Möhren"], quelle: "alt", geholt: 1 } };
-  gleich(A.angeboteAktiv(0), [], "lieber nichts als Falsches");
-});
-
 gruppe("Rezepte übernehmen");
 function einspielen(text) {
   meldungen.alert.length = 0;

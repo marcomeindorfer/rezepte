@@ -16,9 +16,14 @@ Ziel: Die App soll mehr Spaß machen und wirklich genutzt werden. Umgesetzt in v
 2. **Rezeptkarten mit Bild** – fertig, siehe „Was Etappe 2 gebracht hat“.
 3. **Assistent „Woche planen“** – fertig, siehe „Was Etappe 3 gebracht hat“.
 4. **Rezeptfotos über Gemini** – fertig, braucht einmalig den kostenlosen Schlüssel im
-   Worker (Anleitung unten). **Aldi-Angebote automatisch: offen** – Aldi Süd blockt
-   automatische Abrufe seiner Seiten (403, auch für den Worker). Das wird bewusst nicht
-   umgangen; Alternativen siehe „Offen“.
+   Worker (Anleitung unten).
+
+**Aldi-Angebote sind in 5.0 entfernt.** Aldi Süd blockt automatische Abrufe (403, auch
+für den Worker), und von Hand Prospekte hochladen wollten wir nicht mehr. Raus sind:
+Prospekt-PDF und Angebotsblatt unter Mehr, der Reiter „Im Angebot“ unter Entdecken, die
+Angebots-Pillen der Einkaufsliste, die Punkte im Wochenvorschlag und die Worker-Route
+`/angebote`. Alte Prospektdaten bleiben ungenutzt in Firebase liegen und stören nicht.
+Wer es zurückwill: Commit vor „Angebote entfernt“ im Verlauf.
 
 Wichtig für alle Etappen: **Es soll nichts kosten.**
 
@@ -57,7 +62,7 @@ Bilder (`bildJetzt`, `bildHtml`):
 3. **Hauptgerichte wischen**: eins nach dem anderen, Knopf oder Finger (ab 90 px).
    Ablehnen legt das Rezept in `ausschluss`, Annehmen in `fest`, und
    `wocheVorschlagen()` rechnet neu – die Regeln bleiben erfüllt. Jede Karte nennt ihre
-   Gründe (`assGruende`: Kühlschrank, Regel, Lust, Fokus, Angebot, Saison, neu).
+   Gründe (`assGruende`: Kühlschrank, Regel, Lust, Fokus, Saison, neu).
 4. **Frühstücke**: auf einen Blick, einzeln tauschbar.
 5. **Fertig**: Protein, Sorten, erfüllte Regeln, Verwertetes, Wochen-Serie, Konfetti
    (nicht bei reduzierter Bewegung). Erst hier wird in den Plan geschrieben.
@@ -91,9 +96,6 @@ erhalten (vorher gingen sie verloren).
 
 ### Offen
 
-- **Aldi-Süd-Bio-Angebote ohne Upload.** Seiten und Prospekte sind gegen automatische
-  Abrufe geschützt. Legitime Wege: Angebote aus der Aldi-App oder -Website teilen und
-  in der App einwerfen (Text wird erkannt), oder beim PDF bleiben.
 - **Wochen rücken nicht nach.** „Diese Woche“ (`w0`) bleibt, bis abgeschlossen wird;
   „Nächste“ wird danach nicht zu „Diese“. Mit Absolut-Schlüsseln je Kalenderwoche wäre
   das sauber, braucht aber eine sorgfältige Migration wegen des Abgleichs.
@@ -125,7 +127,7 @@ Die Statuskarte der Woche zeigt je Regel einen Chip (`regelChips`).
 dann Mindestregeln, dann übrige Hauptgerichte, dann Frühstücke, nie über einen Höchstwert,
 nie Verbotenes; zuletzt Protein-Tausch für Tage unter dem Ziel (auch das Vortagsgericht,
 wegen der Reste). Punkte: Saison je Zutat (`saisonPunkte`, Kalender `SAISON`), neue
-Gemüse-/Obstsorten, Angebote, Beilagenvielfalt, Verlauf, Stillzeit, Zufall.
+Gemüse-/Obstsorten, Beilagenvielfalt, Verlauf, Stillzeit, Zufall.
 In 60 Läufen: alle Regeln außer Vielfalt immer erfüllt, Ø 84 g Protein, keine Dublette,
 Vielfalt Ø 14 Sorten (mehr geben die Rezepte noch nicht her).
 
@@ -156,7 +158,6 @@ entfernt), 11-zwei-geraete, 03-einkauf „halbe Stück“, 13-ideen „Kichererb
 - Rezeptdatenbank mit 134 Rezepten, erweiterbar durch eigene, importierte und aus Blogs geholte.
 - Ideenpool mit 48 Vorschlägen, die nicht in der Sammlung stehen – der Inspirationsbereich.
 - Einkaufsliste, sortiert nach dem Laufweg durch den Aldi-Süd-Markt.
-- Aldi-Prospekte einlesen und Angebote im Vorschlag berücksichtigen.
 - Vorratshaltung, Reste-Tage, zusätzliche Gerichte außerhalb des Plans, weitere Listen (dm und Ähnliches).
 
 ---
@@ -173,7 +174,6 @@ entfernt), 11-zwei-geraete, 03-einkauf „halbe Stück“, 13-ideen „Kichererb
 | Sortiment Aldi Süd | Alle Zutaten daran ausgerichtet |
 | Beilagenvielfalt | Nudeln, Reis, Kartoffeln, Getreide, Brot, Hülsenfrüchte werden gestreut |
 | Protein | Ziel 80 g/Person/Tag, siehe Abschnitt 7 |
-| Möglichst Bio | Bio-Angebote werden überall eigens gekennzeichnet, siehe unten |
 
 ---
 
@@ -191,7 +191,7 @@ Einzeldateien gebaut wurde. Diese Abschnitte findet man an ihren Kommentarköpfe
 | Ergänzungen | 8 darmfreundliche Schnellrezepte, `REZEPTE.push(...)` | `REZEPTE_EXTRA` |
 | Rezeptarten | `TYP`, `typVon()`, 8 Snacks, 6 Desserts | `const TYP=` |
 | Eigene Rezepte | Formular, Zutatenparser, Teilen-Aufnahme, Import/Export, `CLAUDE_VORLAGE` | `KAT_INDEX` |
-| Vielfalt und Angebote | `KH`, `khVon()`, Angebotszeiträume, `imAngebot()` | `const KH=` |
+| Vielfalt | `KH`, `khVon()` | `const KH=` |
 | Komfort | Bildschirm wachhalten, Kochmodus, Einplanen-Raster, Liste teilen | `wachHalten` |
 | Quellen und PDF | pdf.js-Anbindung, Prospektauswertung, Blog-Feeds | `PDFJS_URL` |
 | Extras | Zusatzgerichte, weitere Listen, Symbole, Foto-Import | `extraSchluessel` |
@@ -342,8 +342,6 @@ stehen** – ein Rezept, das man schon hat, ist keine Entdeckung. Drei Reiter:
   niemand sie übernommen hat. Oben steht das **Thema der Woche**, darunter die Karten
   dazu; jede mit Begründung, Zutaten und zwei Knöpfen. Der Titel öffnet die ganze Idee
   samt Schritten.
-- **Im Angebot** – dieselben Ideen, aber nur die, deren Zutaten im Prospekt dieser
-  Woche stehen. Die Karte nennt den Treffer.
 - **Aus dem Netz** – zwei Abschnitte: *Frisch aus den Blogs* (der Feed) und
   *Vielleicht übersehen* (sechs ältere Beiträge aus dem Archiv derselben Seiten,
   Auswahl wechselt täglich, „Andere zeigen" mischt sofort neu).
@@ -396,17 +394,6 @@ Jede Zeile hat zwei Ziele: links abhaken, rechts auf die **Menge** tippen zeigt,
 welchen Gerichten der Posten stammt und wie viel davon auf welches Gericht entfällt.
 Unter dem Fortschritt steht, wie viele Zutaten der Vorrat gedeckt hat – sonst wundert
 man sich, warum das Olivenöl fehlt, und kauft es sicherheitshalber doch.
-
-**Bio wird eigens gekennzeichnet.** Steht ein Posten als Bio im Prospekt, trägt die Zeile
-statt der bernsteinfarbenen Pille „Angebot" eine grüne „Bio im Angebot" – grün ist die
-Leitfarbe, also das, was wir wollen. Im Kopf steht „… · 2 davon Bio", unter
-**Mehr → Angebote** stehen alle Bio-Posten der Woche ganz oben, und die Übersichtszeile
-nennt ihre Zahl statt der Prospektzahl. Unter **Entdecken → Im Angebot** stehen Ideen mit
-Bio-Treffer vorn und nennen ihn zuerst.
-
-Erkannt wird am Wortanfang: `bio`, `öko`, dazu `demeter` und `naturland`. „Biomilch" und
-„Bio-Möhren" zählen also, „Biskuit" nicht. Die Regel steht als `istBio()` an genau einer
-Stelle – sonst liefe die Kennzeichnung an einem der fünf Orte auseinander.
 
 Reiter für den Wocheneinkauf und beliebig viele eigene Listen. Kopf mit Fortschritt.
 Laufplan: nummerierte Stationen entlang der Abteilungsreihenfolge. Jede Zeile trägt nur
@@ -531,78 +518,6 @@ dem Namen ein **Mengenfeld**. Vorher trug jeder von Hand ergänzte Posten `q: 0`
 `nach: true` – in der Liste stand deshalb ausnahmslos „nachfüllen“, was im Markt nichts
 half. Gelesen wird mit `parseZutat()`, demselben Parser wie im Rezeptformular. Damit
 funktioniert beides: die Menge im eigenen Feld oder mitgetippt als „500 g Möhren“.
-
----
-
-## 9. Aldi-Angebote
-
-### Weg 1: Prospekt-PDF (empfohlen)
-
-Aldi Süd stellt die Prospekte für drei Wochen im Voraus bereit. Unter „Mehr → Angebote →
-Prospekt hinzufügen → Prospekt-PDFs einlesen" können **mehrere Dateien gleichzeitig**
-gewählt werden. Je Datei wird der Gültigkeitszeitraum aus der Kopfzeile „Gültig von … – …"
-gelesen und ein eigener Eintrag angelegt.
-
-Technisch: pdf.js liest die Textebene, Zeilen werden über die y-Koordinate gruppiert,
-Werbe- und Preiszeilen herausgefiltert. Aus einem 30-seitigen Prospekt entstehen rund
-950 Einträge, davon etwa 100 Lebensmittel. Nicht-Lebensmittel stören nicht, weil sie auf
-keine Zutat passen.
-
-Das Jahr steht nirgends im Prospekt – es wird aus der Nähe zum heutigen Datum erschlossen.
-
-### Weg 2: Website
-
-Der Cloudflare Worker liest unter `/angebote` die datumsbasierten Seiten
-`aldi-sued.de/angebote/JJJJ-MM-TT` für 14 Tage und extrahiert Produktnamen aus
-Links der Form `/produkt/<name>-<artikelnummer>`.
-
-### Weg 3: Von Hand
-
-Prospekt öffnen, Produkte abtippen, Zeitraum setzen. Preise dürfen dranbleiben.
-
-### Abgleich (in 4.0 neu gefasst)
-
-`imAngebot(rezept, woche)` und `zutatImAngebot(name, woche)` vergleichen **wortweise**:
-Angebotswörter ab vier Buchstaben, abzüglich einer Sperrliste mit Markenfüllwörtern
-(„meine", „bio", „gold", „frisch" …) und beschreibenden Wörtern, die auf beiden Seiten
-vorkommen („saure", „gehackte", „rote").
-
-**Was vorher schiefging.** Getroffen wurde, wenn die Zutat das Angebotswort irgendwo
-enthielt – oder wenn die ersten sechs Buchstaben übereinstimmten. Ein Prospekt hat rund
-950 Zeilen, davon etwa 100 Lebensmittel; der Rest ist Haushaltsware, und die trägt
-Lebensmittelnamen im Wort. Über die ersten sechs Buchstaben traf davon jedes einzelne:
-Zwiebelschneider fand Zwiebeln, Kartoffelschäler Kartoffeln, Butterdose Butter,
-Tomatenmesser Tomatenmark. Ergebnis: **es stand jede Woche alles im Angebot** – die
-Markierung sagte nichts mehr aus.
-
-**Wie es jetzt entschieden wird.** Deutsche Zusammensetzungen tragen ihre Bedeutung
-hinten. „Rispentomaten" sind Tomaten, „Tomatenmesser" sind keine. Verglichen wird
-deshalb nur noch am Wortende (`angebotPasst`):
-
-1. **Gleich oder einfache Mehrzahl** – „Möhre" trifft „Möhren".
-2. **Wortende** – das kürzere Wort steht am Ende des längeren: „Haselnüsse" trifft
-   „Nüsse", „Bitterschokolade" trifft „Schokolade", „Vollmilch" trifft „Milch".
-3. **Zuschnitt** – der einzige Fall, in dem von vorn verglichen wird, und nur, wenn der
-   Rest genau ein Zuschnitt ist: „Hähnchenbrustfilet" trifft „Hähnchenbrust",
-   „Lachsfilet" trifft „Lachs" (`ANG_SCHNITT`).
-
-Zwei Listen halten die Ausnahmen:
-
-- `ANG_KEIN_ESSEN` wirft ganze Wörter raus, bevor verglichen wird – Haushalts- und
-  Drogerieware, deren Wortende in die Irre führt: „Gartenschlauch" endet auf „lauch",
-  „Zahnpasta" auf „pasta". Dieselbe Rangfolge wendet `katFuer()` an: Drogerie vor allem.
-- `ANG_NUR_GANZ` sind Wörter, deren Wortende lügt: Knoblauch ist kein Lauch, Kokosmilch
-  keine Milch, Schnittlauch kein Lauch. Sie zählen nur bei voller Übereinstimmung.
-
-Bewusst aufgegeben: „Hähnchenbrustfilet" findet **nicht** mehr „Hähnchenschenkel". Ein
-anderer Teil desselben Tiers ist kein Angebot für dieses Rezept, und die alte Regel dafür
-war genau die, die alles andere kaputt gemacht hat.
-
-Der Zeitraum eines Prospekts wird gegen die Kalenderwoche der Planwoche geprüft
-(`wochenSpanne(w)`, `deckt()`). Jede Woche sieht nur ihren Prospekt.
-
-**Das Label „Angebot" erscheint ausschließlich in der Einkaufsliste**, nicht auf
-Rezeptkarten oder im Plan.
 
 ---
 
@@ -826,7 +741,7 @@ Aktuell: `https://rezeptleser.marco-meindorfer.workers.dev`
 |---|---|
 | `/` | Statusmeldung, dass der Leser läuft |
 | `/?url=…` | Rezept auslesen: schema.org/Recipe aus der Seite, sonst YouTube-Beschreibung, sonst nur Titel |
-| `/angebote?tage=14` | Aldi-Süd-Angebotsseiten der nächsten Tage |
+| `POST /foto` | Rezeptfotos lesen (Gemini), siehe Abschnitt 0 |
 | `/feed?url=…` | RSS oder Atom eines Blogs; sucht selbstständig unter `/feed` |
 
 **Achtung beim Einspielen:** In `worker.js` waren `/angebote` und `/feed` bis

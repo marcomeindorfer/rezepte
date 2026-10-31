@@ -132,7 +132,6 @@ const SHEETS = [
   ["Zusatzgericht wählen", () => A.extraWaehlen()],
   ["Rezeptformular", () => A.neuesRezept()],
   ["Rezeptformular vorbefüllt", () => A.neuesRezept({ n: "Aus dem Netz", z: "200 g Möhren\n1 Zwiebel", s: "Kochen." })],
-  ["Angebote bearbeiten", () => A.angeboteBearbeiten()],
   ["Rezept bearbeiten", () => A.neuesRezept(A.S.eigene.eig1)],
   ["Weiteres zur Einkaufsliste", () => A.einkaufMehr()],
   ["Posten ändern", () => A.postenBearbeiten("extra_manuell")],
@@ -141,7 +140,6 @@ const SHEETS = [
     A.postenBearbeiten("extra_manuell");
   }],
   ["Mehr: Vorrat", () => A.mehrOeffnen("vorrat")],
-  ["Mehr: Angebote", () => A.mehrOeffnen("angebote")],
   ["Mehr: Eigene Rezepte", () => A.mehrOeffnen("eigene")],
   ["Mehr: Archiv", () => A.mehrOeffnen("archiv")],
   ["Mehr: Abgleich", () => A.mehrOeffnen("sync")],

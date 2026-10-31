@@ -240,12 +240,6 @@ t("Ein Posten lässt sich entfernen", () => {
   A.postenEntfernen(id);
   wahr(!A.S.liste[id], "der Posten steht noch da");
 });
-t("Eine falsche Angebotsmarkierung lässt sich abnehmen", () => {
-  const id = einPosten();
-  A.S.liste[id] = { ...A.S.liste[id], ang: "Möhrenschäler" };
-  A.postenAngebotWeg(id);
-  gleich(A.S.liste[id].ang, "", "der Hinweis steht noch da");
-});
 
 gruppe("Robustheit");
 t("Fehlende Liste nach einem Abgleich lässt die App nicht stürzen", () => {
@@ -267,67 +261,6 @@ t("Rezept ohne Zutaten nach dem Abgleich stürzt nicht ab", () => {
   A.S.plan = { "w0-0-a": { r: "t9", p: 2 } };
   A.listeBauen();
   gleich(listeItems().length, 0);
-});
-
-gruppe("Angebote");
-t("Verglichen wird am Wortende, weil dort die Bedeutung steht", () => {
-  wahr(A.angebotPasst("lauch", "lauch"), "Lauch trifft Lauch");
-  wahr(A.angebotPasst("lauch", "porree_lauch"), "Teil der Zutat trifft");
-  wahr(A.angebotPasst("rispentomaten", "tomaten"), "Rispentomaten sind Tomaten");
-  wahr(A.angebotPasst("nuesse", "haselnuesse"), "Haselnüsse sind Nüsse");
-  wahr(!A.angebotPasst("brot", "brokkoli"), "kurze Wörter treffen einander nicht");
-});
-/* Der eigentliche Fehler: ein Prospekt hat rund 950 Zeilen, davon etwa 100
-   Lebensmittel. Der Rest ist Haushaltsware mit Lebensmittelnamen im Wort. Über
-   den früheren Vergleich der ersten sechs Buchstaben traf davon jedes einzelne
-   – und damit stand in der Einkaufsliste jede Woche alles im Angebot. */
-t("Küchengeräte machen aus einer Zutat kein Angebot", () => {
-  wahr(!A.angebotPasst("zwiebelschneider", "zwiebel"), "Zwiebelschneider ist keine Zwiebel");
-  wahr(!A.angebotPasst("kartoffelschaeler", "kartoffeln"), "Kartoffelschäler sind keine Kartoffeln");
-  wahr(!A.angebotPasst("butterdose", "butter"), "Butterdose ist keine Butter");
-  wahr(!A.angebotPasst("tomatenmesser", "tomatenmark"), "Tomatenmesser ist kein Tomatenmark");
-  wahr(!A.angebotPasst("vollkorn", "vollkornmehl"), "Vollkorn-Toastbrot ist kein Vollkornmehl");
-  gleich(A.angebotWorte("Gartenschlauch 20 m"), [], "Haushaltsware fällt ganz weg");
-  wahr(!A.angebotWorte("Zahnpasta Complete").includes("zahnpasta"), "Zahnpasta ist keine Pasta");
-});
-t("Ein Wortende, das in die Irre führt, zählt nur ganz", () => {
-  wahr(!A.angebotPasst("knoblauch", "lauch"), "Knoblauch ist kein Lauch");
-  wahr(!A.angebotPasst("milch", "kokosmilch"), "Kokosmilch ist keine Milch");
-  wahr(A.angebotPasst("knoblauch", "knoblauch"), "ganz gleich trifft weiterhin");
-});
-t("Zuschnitte von Fleisch und Fisch treffen ihre Zutat", () => {
-  wahr(A.angebotPasst("haehnchenbrustfilet", "haehnchenbrust"), "Filet trifft die Brust");
-  wahr(A.angebotPasst("lachsfilet", "lachs"), "Lachsfilet trifft Lachs");
-  wahr(!A.angebotPasst("haehnchenbrustfilet", "haehnchenschenkel"), "ein anderer Teil trifft nicht");
-});
-t("Ein ganzer Prospekt markiert nur, was wirklich drinsteht", () => {
-  frisch();
-  const heute = new Date(), spaet = new Date(Date.now() + 6 * 86400000);
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const items = A.prospektZeilen([
-    "Zwiebelschneider", "Kartoffelschäler", "Butterdose Porzellan", "Tomatenmesser",
-    "Gartenschlauch 20 m", "Zahnpasta Complete", "Vollkorn-Toastbrot", "Möhren 1 kg"
-  ]);
-  A.S.angebote = { p1: { von: iso(heute), bis: iso(spaet), items, quelle: "Prospekt", geholt: Date.now() } };
-  A.planWoche = 0;
-  const markiert = ["Zwiebel", "Kartoffeln", "Butter", "Tomatenmark", "Lauch", "Pasta", "Dinkel-Vollkornmehl", "Möhren"]
-    .filter(z => A.zutatImAngebot(z, 0));
-  gleich(markiert, ["Möhren"], "es soll nur treffen, was wirklich im Prospekt steht");
-});
-t("Markenfüllwörter lösen keinen Treffer aus", () => {
-  const worte = A.angebotWorte("Meine Bio Gold Frische Möhren");
-  wahr(worte.includes("moehren"), "Möhren bleibt");
-  ["meine", "bio", "gold", "frische"].forEach(w => wahr(!worte.includes(w), w + " sollte gefiltert sein"));
-});
-t("Angebote wirken nur in der Woche, für die der Prospekt gilt", () => {
-  frisch();
-  const heute = new Date();
-  const inDreiWochen = new Date(Date.now() + 21 * 86400000);
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  A.S.angebote = { p1: { von: iso(heute), bis: iso(heute), items: ["Lauch"], quelle: "test", geholt: Date.now() } };
-  wahr(A.zutatImAngebot("Lauch", 0) !== "", "diese Woche im Angebot");
-  A.S.angebote = { p1: { von: iso(inDreiWochen), bis: iso(inDreiWochen), items: ["Lauch"], quelle: "test", geholt: Date.now() } };
-  gleich(A.zutatImAngebot("Lauch", 0), "", "künftiger Prospekt zählt für diese Woche nicht");
 });
 
 gruppe("Gestaltung");

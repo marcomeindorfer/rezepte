@@ -253,7 +253,7 @@ t("Der Mehr-Bereich ist eine kurze Übersicht", () => {
   wahr(!/console\.firebase\.google\.com/.test(html), "Die Firebase-Anleitung gehört ins Blatt, nicht auf die Seite");
   wahr(!/rezeptleser/i.test(html), "Auch das Leser-Feld liegt im Blatt");
   wahr(knoepfeIn(html) <= 12, "zu viele Knöpfe: " + knoepfeIn(html));
-  ["Vorrat", "Angebote", "Rezeptquellen", "Eigene Rezepte", "Archiv", "Abgleich"]
+  ["Essensregeln", "Portionen", "Lebensmittel", "Vorrat", "Rezeptquellen", "Eigene Rezepte", "Archiv", "Abgleich"]
     .forEach(n => wahr(html.includes(">" + n + "<"), n + " fehlt in der Übersicht"));
 });
 t("Jede Zeile im Mehr-Bereich führt zu einem Blatt, das sich öffnen lässt", () => {

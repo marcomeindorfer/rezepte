@@ -87,12 +87,6 @@ t("Ein Zusatzgericht entfernt", () => {
   wahr(!S.extra.e1, "Das Zusatzgericht ist wieder da");
 });
 
-t("Ein Prospekt gelöscht", () => {
-  const S = beideGeraete(
-    () => { A.S.angebote = { p1: { von: "", bis: "", items: ["Brot"], ts: 1000 } }; },
-    () => A.mut("angebote/p1", null, false));
-  wahr(!S.angebote.p1, "Das Prospekt ist wieder da");
-});
 
 /* ---------------------------------------------------------------- */
 gruppe("Was die andere Person geändert hat, kommt an");

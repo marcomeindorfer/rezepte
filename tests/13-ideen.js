@@ -209,26 +209,6 @@ t("Sind alle Ideen gesichtet, sagt die App das ehrlich", () => {
   const html = A.vEntdecken();
   wahr(/gesichtet/i.test(html), "keine ehrliche Leermeldung");
 });
-t("Ohne Prospekt erklärt der Angebotsteil, was fehlt", () => {
-  frisch();
-  A.S.angebote = {};
-  A.ideenModus = "angebote";
-  const html = A.vEntdecken();
-  wahr(/Prospekt/.test(html), "kein Hinweis auf den Prospekt");
-  A.ideenModus = "ideen";
-});
-t("Mit Prospekt stehen passende Ideen im Angebotsteil", () => {
-  frisch();
-  const heute = new Date(), bis = new Date(Date.now() + 5 * TAG);
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  A.S.angebote = { p1: { von: iso(heute), bis: iso(bis), items: ["Kichererbsen 400 g Dose"], quelle: "Test", geholt: Date.now() } };
-  const treffer = A.ideenImAngebot();
-  wahr(treffer.length, "kein Treffer trotz Kichererbsen im Prospekt");
-  wahr(treffer.every(x => x.treffer.length), "Treffer ohne Begründung");
-  A.ideenModus = "angebote";
-  wahr(/Im Angebot/.test(A.vEntdecken()), "Angebotsmarkierung fehlt");
-  A.ideenModus = "ideen";
-});
 t("Das Aufräumen liegt jetzt unter Mehr", () => {
   frisch();
   A.S.sammlung = { b1: Date.now() - 200 * TAG };
