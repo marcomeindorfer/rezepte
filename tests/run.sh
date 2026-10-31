@@ -11,9 +11,14 @@
 cd "$(dirname "$0")/.."
 
 JSC="/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
+# Ohne Mac: Node mit einer kleinen Nachbildung der JSC-Funktionen (tests/node-jsc.js)
 if [ ! -x "$JSC" ]; then
-  echo "JavaScriptCore nicht gefunden unter $JSC" >&2
-  exit 2
+  if command -v node >/dev/null 2>&1; then
+    JSC="node tests/node-jsc.js"
+  else
+    echo "Weder JavaScriptCore noch Node gefunden" >&2
+    exit 2
+  fi
 fi
 
 muster="${1:-}"
@@ -28,9 +33,9 @@ for datei in tests/[0-9]*.js; do
   esac
   printf "\n\033[1m▸ %s\033[0m\n" "$name"
   if [ -n "$LAEUFE" ]; then
-    ausgabe=$("$JSC" -e "globalThis.LAEUFE=$LAEUFE;" -f "$datei" 2>&1)
+    ausgabe=$($JSC -e "globalThis.LAEUFE=$LAEUFE;" -f "$datei" 2>&1)
   else
-    ausgabe=$("$JSC" "$datei" 2>&1)
+    ausgabe=$($JSC "$datei" 2>&1)
   fi
   ergebnis=$?
   echo "$ausgabe"

@@ -125,7 +125,7 @@ gruppe("Fenster (Sheets)");
 const SHEETS = [
   ["Rezeptdetail", () => A.detail(A.REZEPTE[0].id)],
   ["Detail eigenes Rezept", () => A.detail("eig1")],
-  ["Gericht wählen", () => A.waehle("w0-1-m", "m")],
+  ["Gericht wählen", () => A.waehle("w0-1-a", "m")],
   ["Vorratsfrage", () => A.vorratFrage()],
   ["Snackblatt", () => A.snackBlatt()],
   ["Quellen verwalten", () => A.quellenVerwalten()],

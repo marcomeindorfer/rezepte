@@ -60,7 +60,7 @@ t("Die Einkaufsliste rechnet danach richtig hoch", () => {
   einspielen([NUSSKUCHEN]);
   const id = Object.keys(A.S.eigene)[0];
   A.planWoche = 0;
-  A.S.plan = { "w0-0-m": { r: id, p: 18 } };
+  A.S.plan = { "w0-0-a": { r: id, p: 18 } };
   A.S.vorrat = {};
   A.listeBauen();
   const moehren = Object.values(A.S.liste).find(i => i.n === "Möhren");
@@ -84,16 +84,16 @@ t("Das Protein wird geschätzt statt auf 20 gesetzt", () => {
 /* Seit 4.1 sagt allein die Art, zu welcher Mahlzeit ein Rezept passt.
    Ein mitgeschicktes "ma" wird nicht mehr beachtet – es hat nur widersprochen. */
 t("Die Mahlzeit folgt aus der Art des Gerichts", () => {
-  gleich(einspielen([{ n: "A", typ: "dessert", ma: ["m", "a"], z: ["100 g Mehl"] }])[0].ma, []);
-  gleich(einspielen([{ n: "B", typ: "haupt", ma: [], z: ["100 g Mehl"] }])[0].ma, ["m", "a"]);
+  gleich(einspielen([{ n: "A", typ: "dessert", ma: ["a"], z: ["100 g Mehl"] }])[0].ma, []);
+  gleich(einspielen([{ n: "B", typ: "haupt", ma: [], z: ["100 g Mehl"] }])[0].ma, ["a"]);
   gleich(einspielen([{ n: "C", typ: "fruehstueck", z: ["100 g Mehl"] }])[0].ma, ["f"]);
-  gleich(einspielen([{ n: "D", typ: "haupt", ma: ["f"], z: ["100 g Mehl"] }])[0].ma, ["m", "a"], "die Art schlägt die Angabe");
+  gleich(einspielen([{ n: "D", typ: "haupt", ma: ["f"], z: ["100 g Mehl"] }])[0].ma, ["a"], "die Art schlägt die Angabe");
 });
 t("Unsinnige Angaben werden aussortiert, nicht übernommen", () => {
   const r = einspielen([{ n: "Test", typ: "quatsch", k: "vogel", m: [1, 99], nut: ["eisen", "erfunden"],
     bl: 7, ma: ["f", "x"], z: ["100 g Mehl"] }])[0];
   gleich(r.typ, "haupt"); gleich(r.k, "veg"); gleich(r.m, [1]);
-  gleich(r.nut, ["eisen"]); gleich(r.bl, 0); gleich(r.ma, ["m", "a"]);
+  gleich(r.nut, ["eisen"]); gleich(r.bl, 0); gleich(r.ma, ["a"]);
 });
 
 gruppe("Nachsichtig gegenüber dem, was aus einem Chat kommt");

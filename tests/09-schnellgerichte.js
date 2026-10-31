@@ -51,8 +51,8 @@ t("Das Protein wird aus den Zutaten geschätzt", () => {
 t("Ein Schnellgericht ist Frühstück oder Hauptspeise", () => {
   frisch();
   gleich(A.R(anlegen("Müsli", "", "f")).ma, ["f"]);
-  gleich(A.R(anlegen("Suppe", "", "m")).ma, ["m", "a"], "mittags eingetragen, abends genauso brauchbar");
-  gleich(A.R(anlegen("Auflauf", "", "a")).ma, ["m", "a"]);
+  gleich(A.R(anlegen("Suppe", "", "m")).ma, ["a"], "auch ein altes „mittags“ wird zum Hauptgericht");
+  gleich(A.R(anlegen("Auflauf", "", "a")).ma, ["a"]);
 });
 t("Ohne Namen entsteht nichts", () => {
   frisch();
@@ -249,28 +249,28 @@ t("Die Karte bietet die Aufnahme ab drei Malen an", () => {
 gruppe("Eingabe in der Oberfläche");
 t("Der Platz-Wähler bietet das Formular an", () => {
   frisch();
-  A.waehle("w0-1-m", "m");
+  A.waehle("w0-1-a", "m");
   const html = elemente.sheet.innerHTML;
   wahr(/Eigenes Gericht eintragen/.test(html), "Block vorhanden");
   wahr(/id="sgn"/.test(html) && /id="sgz"/.test(html), "beide Felder");
 });
 t("Eintragen setzt das Gericht in den Platz", () => {
   frisch();
-  A.waehle("w0-1-m", "m");
+  A.waehle("w0-1-a", "m");
   document.getElementById("sgn").value = "Nudeln mit Pesto";
   document.getElementById("sgz").value = "125 g Nudeln\n2 EL Pesto";
-  A.schnellInPlatz("w0-1-m", "m");
-  const e = A.S.plan["w0-1-m"];
+  A.schnellInPlatz("w0-1-a", "m");
+  const e = A.S.plan["w0-1-a"];
   wahr(e, "Platz belegt");
   gleich(A.R(e.r).n, "Nudeln mit Pesto");
-  gleich(A.R(e.r).ma, ["m", "a"], "als Hauptspeise passt es zu beiden Plätzen");
+  gleich(A.R(e.r).ma, ["a"], "als Hauptspeise passt es aufs Hauptgericht");
 });
 t("Ohne Namen wird nichts eingetragen, sondern erklärt", () => {
   frisch();
-  A.waehle("w0-1-m", "m");
+  A.waehle("w0-1-a", "m");
   document.getElementById("sgn").value = "";
-  A.schnellInPlatz("w0-1-m", "m");
-  wahr(!A.S.plan["w0-1-m"], "Platz bleibt leer");
+  A.schnellInPlatz("w0-1-a", "m");
+  wahr(!A.S.plan["w0-1-a"], "Platz bleibt leer");
   wahr(/Namen/.test(elemente.meldung.innerHTML), "mit Hinweis");
 });
 t("Auch als Zusatzgericht möglich", () => {

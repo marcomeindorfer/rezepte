@@ -5,7 +5,7 @@
 load("tests/harness.js");
 
 const IDEEN = A.IDEEN, THEMEN = A.THEMEN;
-const ABT = A.ABT, MAHL = A.MAHL, NUT = A.NUT;
+const ABT = A.ABT, MAHL = A.MAHL_ALT, NUT = A.NUT;
 const TAG = 86400000;
 
 function frisch() {

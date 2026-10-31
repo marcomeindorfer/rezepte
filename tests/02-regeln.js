@@ -11,7 +11,7 @@ function frisch(opt) {
   if (opt && opt.volleSammlung) A.S.sammlung = Object.fromEntries(A.REZEPTE.map(r => [r.id, Date.now()]));
   A.queue = [];
 }
-const wochenSlots = w => { const a = []; for (let d = 0; d < 7; d++) for (const mk of ["f", "m", "a"]) a.push("w" + w + "-" + d + "-" + mk); return a; };
+const wochenSlots = w => { const a = []; for (let d = 0; d < 7; d++) for (const mk of ["f", "a"]) a.push("w" + w + "-" + d + "-" + mk); return a; };
 function wocheLesen(w) {
   return wochenSlots(w).map(k => ({ k, e: A.S.plan[k], r: A.S.plan[k] && A.R(A.S.plan[k].r) })).filter(x => x.e);
 }
@@ -28,7 +28,7 @@ for (let i = 0; i < LAEUFE; i++) {
   A.autoWoche();
   stat.laeufe++;
   const w = wocheLesen(0);
-  if (w.length !== 21) stat.unvollstaendig.push(w.length);
+  if (w.length !== 14) stat.unvollstaendig.push(w.length);
   const ids = w.map(x => x.e.r);
   const doppelt = ids.filter((x, n) => ids.indexOf(x) !== n);
   if (doppelt.length) stat.dubletten.push(doppelt);
@@ -53,7 +53,7 @@ gruppe("Wochenvorschlag: " + LAEUFE + " Durchläufe");
 print("  Protein im Schnitt: " + Math.round(mittel(stat.proteinSchnitt)) + " g/Tag" +
   " · verschiedene Gerichte je Woche: " + (Math.round(mittel(stat.verschiedene) * 10) / 10) +
   " · Tage unter 70 g: " + Math.round(stat.proteinSchnitt.filter(x => x < 70).length / LAEUFE * 100) + " % der Wochen");
-t("Alle 21 Felder werden belegt", () => gleich(stat.unvollstaendig, []));
+t("Alle 14 Felder (Frühstück und Hauptgericht) werden belegt", () => gleich(stat.unvollstaendig, []));
 t("Innerhalb einer Woche wird kein Gericht wiederholt", () => gleich(stat.dubletten.slice(0, 3), []));
 t("Jedes geplante Gericht ist auffindbar", () => gleich(stat.unbekannt.slice(0, 3), []));
 t("Jede Woche enthält Fisch", () => gleich(stat.ohneFisch, 0));
@@ -65,21 +65,21 @@ t("Im Stillzeit-Modus nie zwei stark blähende Gerichte am selben Tag", () => gl
 t("Portionen werden gesetzt, nicht null", () => gleich(stat.nullPortionen, 0));
 t("Proteinschnitt liegt im dokumentierten Bereich", () => {
   const m = Math.round(mittel(stat.proteinSchnitt));
-  wahr(m >= 68 && m <= 95, "Schnitt " + m + " g je Tag (dokumentiert: rund 72)");
+  wahr(m >= 68 && m <= 95, "Schnitt " + m + " g je Tag (mit Resten vom Vortag rund 85)");
 });
-t("Vielfalt: mindestens 18 verschiedene Gerichte je Woche", () => {
+t("Vielfalt: mindestens 13 verschiedene Gerichte je Woche", () => {
   const m = Math.round(mittel(stat.verschiedene) * 10) / 10;
-  wahr(m >= 18, "im Schnitt nur " + m + " verschiedene");
+  wahr(m >= 13, "im Schnitt nur " + m + " verschiedene");
 });
 
 gruppe("Harte Regeln im Einzelfall");
 t("Bereits Eingetragenes bleibt unangetastet", () => {
   frisch({ volleSammlung: true });
-  const fest = A.REZEPTE.find(r => A.istTagesgericht(r) && r.ma.includes("m") && r.k === "veg");
-  A.S.plan = { "w0-2-m": { r: fest.id, p: 4 } };
+  const fest = A.REZEPTE.find(r => A.istTagesgericht(r) && r.ma.includes("a") && r.k === "veg");
+  A.S.plan = { "w0-2-a": { r: fest.id, p: 4 } };
   A.autoWoche();
-  gleich(A.S.plan["w0-2-m"].r, fest.id, "Gericht bleibt");
-  gleich(A.S.plan["w0-2-m"].p, 4, "Portionen bleiben");
+  gleich(A.S.plan["w0-2-a"].r, fest.id, "Gericht bleibt");
+  gleich(A.S.plan["w0-2-a"].p, 4, "Portionen bleiben");
 });
 t("Ein Restetag mit 0 Portionen überlebt den Vorschlag", () => {
   frisch({ volleSammlung: true });
@@ -90,19 +90,19 @@ t("Ein Restetag mit 0 Portionen überlebt den Vorschlag", () => {
 });
 t("Andere Wochen bleiben beim Vorschlag stehen", () => {
   frisch({ volleSammlung: true });
-  const fest = A.REZEPTE.find(r => A.istTagesgericht(r) && r.ma.includes("m"));
+  const fest = A.REZEPTE.find(r => A.istTagesgericht(r) && r.ma.includes("a"));
   A.planWoche = 0;
-  A.S.plan = { "w1-0-m": { r: fest.id, p: 2 }, "w2-4-a": { r: fest.id, p: 2 } };
+  A.S.plan = { "w1-0-a": { r: fest.id, p: 2 }, "w2-4-a": { r: fest.id, p: 2 } };
   A.autoWoche();
-  wahr(A.S.plan["w1-0-m"] && A.S.plan["w2-4-a"], "Wochen 1 und 2 unverändert");
-  gleich(Object.keys(A.S.plan).filter(k => k.startsWith("w0-")).length, 21);
+  wahr(A.S.plan["w1-0-a"] && A.S.plan["w2-4-a"], "Wochen 1 und 2 unverändert");
+  gleich(Object.keys(A.S.plan).filter(k => k.startsWith("w0-")).length, 14);
 });
 t("Vorschlag läuft auch für Woche 1 und 2", () => {
   [1, 2].forEach(w => {
     frisch({ volleSammlung: true });
     A.planWoche = w;
     A.autoWoche();
-    gleich(wocheLesen(w).length, 21, "Woche " + w);
+    gleich(wocheLesen(w).length, 14, "Woche " + w);
   });
   A.planWoche = 0;
 });
@@ -111,11 +111,11 @@ t("Vorschlag kommt auch mit winziger Sammlung zurecht", () => {
   A.S.sammlung = { b1: Date.now() };
   A.S.plan = {};
   A.autoWoche();
-  gleich(wocheLesen(0).length, 21, "füllt aus dem Gesamtbestand auf");
+  gleich(wocheLesen(0).length, 14, "füllt aus dem Gesamtbestand auf");
 });
 /* Der Regelfall bei einer frischen Installation: nur die Startsammlung.
-   Sie hat 5 Frühstücke und je 7 Gerichte für Mittag und Abend – zu wenig für
-   21 Plätze. Ohne Auffüllen stünde dasselbe Gericht zweimal in einer Woche. */
+   Sie hat 5 Frühstücke und 7 Hauptgerichte – zu wenig für 14 Plätze, wenn
+   Regeln greifen. Ohne Auffüllen stünde dasselbe Gericht zweimal in einer Woche. */
 t("Auch mit der Startsammlung wird nichts wiederholt", () => {
   for (let i = 0; i < 25; i++) {
     frisch();                       /* leer() bringt die Startsammlung mit */
@@ -147,7 +147,7 @@ t("Ohne Stillzeit-Modus läuft der Vorschlag ebenfalls", () => {
   frisch({ volleSammlung: true, still: false });
   A.S.plan = {};
   A.autoWoche();
-  gleich(wocheLesen(0).length, 21);
+  gleich(wocheLesen(0).length, 14);
 });
 t("Drei Wochen am Stück bleiben abwechslungsreich", () => {
   frisch({ volleSammlung: true });
@@ -155,9 +155,9 @@ t("Drei Wochen am Stück bleiben abwechslungsreich", () => {
   [0, 1, 2].forEach(w => { A.planWoche = w; A.autoWoche(); });
   A.planWoche = 0;
   const alle = [0, 1, 2].flatMap(w => wocheLesen(w).map(x => x.e.r));
-  gleich(alle.length, 63, "63 Felder");
+  gleich(alle.length, 42, "42 Felder");
   const verschieden = new Set(alle).size;
-  wahr(verschieden >= 40, "nur " + verschieden + " verschiedene Gerichte über drei Wochen");
+  wahr(verschieden >= 30, "nur " + verschieden + " verschiedene Gerichte über drei Wochen");
 });
 
 bilanz();

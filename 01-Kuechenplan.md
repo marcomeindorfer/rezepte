@@ -1,16 +1,81 @@
 # Küchenplan
 
 Wochenplanung für Essen, Rezeptsammlung und Einkaufsliste für zwei Personen.
-**Version 4.1**, Stand 3. September 2026. Datei rund 377 KB, 134 Rezepte und 48 Ideen.
-Die Testreihen unter `tests/` prüfen 580 Punkte, Aufruf mit `./tests/run.sh`.
+**Version 5.0**, Stand 31. Oktober 2026. Datei rund 425 KB, 134 Rezepte und 48 Ideen.
+Die Testreihen unter `tests/` prüfen gut 580 bestandene Punkte, Aufruf mit `./tests/run.sh` (Mac: JavaScriptCore, sonst Node).
 
 Voraussetzung: Lies zuerst `00-Grundlagen-und-Infrastruktur.md`.
 
 ---
 
+## 0. Version 5.0 – Umbau in Etappen (ab 31. Oktober 2026)
+
+Ziel: Die App soll mehr Spaß machen und wirklich genutzt werden. Geplant in vier Etappen:
+
+1. **Mahlzeitenmodell, Essensregeln, Protein** – erledigt, siehe unten.
+2. Kartenansicht mit Bild, Name, Protein je Portion und aktiver Zeit; Bilder aus der
+   Originalquelle, sonst Gemini (falls im kostenlosen Tarif möglich), sonst Pexels.
+3. Planungs-Assistent: Kühlschrank-Abfrage mit Mengen, „worauf habt ihr Lust“,
+   Vorschläge zum Wischen (annehmen/ablehnen), spielerische Elemente
+   (Proteinring, Vielfaltszähler, Wochen-Serie). Einhängepunkt: `wocheVorschlagen({bonus})`.
+4. Aldi-Süd-Bio-Angebote automatisch per Worker-Cron (diese und nächste Woche),
+   Rezept-Foto vom Handy über einen kostenlosen Gemini-Key im Worker.
+
+Wichtig für alle Etappen: **Es soll nichts kosten.**
+
+### Was 5.0 (Etappe 1) geändert hat
+
+**Nur noch Frühstück und Hauptgericht.** Der Plan hat 14 Felder je Woche
+(`PLAN_MAHL=["f","a"]`). Das Hauptgericht wird abends mit `S.portionHaupt` (Standard 4)
+gekocht; was über `personen()` (= `S.portionStd`, Standard 2) hinausgeht, ist der Rest
+für den nächsten Tag. `restVon(w,d)` leitet ihn ab – er ist kein eigenes Feld, erzeugt
+keine Einkäufe und steht in der Tageskarte als Zeile „Reste“. Montag erbt vom Sonntag
+der Vorwoche; damit das den Wochenabschluss übersteht, merkt sich der Abschluss das
+Sonntagsgericht unter `plan["wv-6-a"]`. Alte Mittagsfelder (`w…-m`) hebt `migrieren()`
+auf: aufs Hauptgericht, wenn dort nichts steht, sonst weg – jeweils mit Grabstein.
+
+**Essensregeln** (`S.regeln`, Mehr → Essensregeln) ersetzen die fest verdrahtete
+Fisch/Fleisch-Regel. Typen: `zutat` (Suchwörter, min/max pro Woche), `naehrstoff`
+(Kennzeichen aus `NUT`), `art` (veg/fisch/fleisch), `nie`, `protein` (g pro Person und
+Tag), `vielfalt` (Sorten Gemüse & Obst pro Woche). Gezählt wird je gekochtem Gericht,
+Höchstwert 0 = ohne Grenze. Standard (`REGELN_STD`): Lachs genau 1×, Hähnchen genau 1×,
+Fisch und Fleisch höchstens 1×, Omega-3 mindestens 2×, Protein 70 g, Vielfalt 15 Sorten,
+kein Schweinefleisch. Angelegt werden sie einmalig mit `ts:1`, damit jede echte Änderung
+auf dem anderen Handy gewinnt; gelöscht wird über `weg:true` statt Grabstein (Grabsteine
+verfallen nach 60 Tagen). Der Stillzeit-Modus steht seit 5.0 im selben Blatt.
+Die Statuskarte der Woche zeigt je Regel einen Chip (`regelChips`).
+
+**Wochenvorschlag** (`wocheVorschlagen()` rechnet, `autoWoche()` schreibt): Festes bleibt,
+dann Mindestregeln, dann übrige Hauptgerichte, dann Frühstücke, nie über einen Höchstwert,
+nie Verbotenes; zuletzt Protein-Tausch für Tage unter dem Ziel (auch das Vortagsgericht,
+wegen der Reste). Punkte: Saison je Zutat (`saisonPunkte`, Kalender `SAISON`), neue
+Gemüse-/Obstsorten, Angebote, Beilagenvielfalt, Verlauf, Stillzeit, Zufall.
+In 60 Läufen: alle Regeln außer Vielfalt immer erfüllt, Ø 84 g Protein, keine Dublette,
+Vielfalt Ø 14 Sorten (mehr geben die Rezepte noch nicht her).
+
+**Protein aus der Lebensmitteltabelle** `LM`: alle Zutaten der mitgelieferten Rezepte
+mit Protein je 100 g, Gruppe, Stück-/Dosengewicht und Sorte. `lmFinden()` sucht eigener
+Eintrag → genauer Name → Mehrzahl → Wortende. Eigene Werte liegen in `S.lebensmittel`
+(Mehr → Lebensmittel, dort auch die Abfrage für unbekannte Zutaten). Haupt- und
+Frühstücksgerichte rechnen ihr Protein daraus (`rezeptWerteAuffrischen`, alter Wert in
+`pListe`); Snacks/Desserts behalten ihren. Eigene Rezepte rechnen neu, wenn `pAuto`.
+Behobene Ausreißer der alten Regex-Tabelle: Granatapfel 32 g („grana“), Sojaschnetzel
+1,5 g, Frischkäse 25 g, Kichererbsen aus der Dose 24 g.
+
+**Aktive Zeit** `aktivMin(r)`: Gesamtzeit minus Ofenminuten aus den Schritten (`akt` im
+Rezept gewinnt). Wird überall statt `min` angezeigt.
+
+**Tests unter Windows/Linux:** `tests/run.sh` nimmt Node, wenn kein JavaScriptCore da ist
+(`tests/node-jsc.js`). Neu: `tests/18-fuenf-null.js`. Bekannte Altlasten, die schon vor 5.0
+fehlschlugen: 01-aufgaben, 02-notizen, 03/04-sync, 05-import, 07-neuerungen (gehören zur
+Brain-App), 16-buchseite (Foto-Import entfernt), Teile von 08-neuerungen (Heute-Karte
+entfernt), 11-zwei-geraete, 03-einkauf „halbe Stück“, 13-ideen „Kichererbsen (Dose)“.
+
+---
+
 ## 1. Was die App leistet
 
-- Wochenplan mit **21 Feldern** (7 Tage × Frühstück, Mittag, Abend), für **drei Wochen im Voraus**.
+- Wochenplan mit **14 Feldern** (7 Tage × Frühstück, Hauptgericht; mittags gibt es die Reste vom Vortag), für **drei Wochen im Voraus**.
 - Automatischer Wochenvorschlag nach festen Regeln.
 - Rezeptdatenbank mit 134 Rezepten, erweiterbar durch eigene, importierte und aus Blogs geholte.
 - Ideenpool mit 48 Vorschlägen, die nicht in der Sammlung stehen – der Inspirationsbereich.

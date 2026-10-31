@@ -11,7 +11,7 @@ function frisch() {
 }
 /* Ein Testrezept mit bekannten Mengen, damit die Rechnung nachprüfbar ist */
 function testRezept(id, z, extra) {
-  return { id, n: "Test " + id, k: "veg", typ: "haupt", ma: ["f", "m", "a"], m: A.ALL,
+  return { id, n: "Test " + id, k: "veg", typ: "haupt", ma: ["f", "a"], m: A.ALL,
     min: 20, p: 20, bl: 0, nut: [], why: "Test.", z, s: ["Kochen."], ...(extra || {}) };
 }
 function mitRezepten(rezepte) {
@@ -24,32 +24,32 @@ const finde = n => listeItems().find(i => i.n === n);
 gruppe("Mengen und Portionen");
 t("Mengen gelten je Portion und werden hochgerechnet", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 4 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 4 } };
   A.listeBauen();
   gleich(finde("Möhren").q, 400);
 });
 t("Zwei Gerichte mit derselben Zutat werden zusammengefasst", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]]), testRezept("t2", [["Möhren", 50, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 }, "w0-1-a": { r: "t2", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 }, "w0-1-a": { r: "t2", p: 2 } };
   A.listeBauen();
   gleich(listeItems().length, 1, "ein Posten");
   gleich(finde("Möhren").q, 300);
 });
 t("Gleiche Zutat in anderer Einheit bleibt getrennt", () => {
   mitRezepten([testRezept("t1", [["Milch", 100, "ml", "kr"]]), testRezept("t2", [["Milch", 1, "Stk", "kr"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 }, "w0-1-a": { r: "t2", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 }, "w0-1-a": { r: "t2", p: 2 } };
   A.listeBauen();
   gleich(listeItems().length, 2);
 });
 t("Ein Restetag mit 0 Portionen erzeugt keine Einkäufe", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 0 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 0 } };
   A.listeBauen();
   gleich(listeItems().length, 0);
 });
 t("Gerichte anderer Wochen zählen nicht mit", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w1-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w1-0-a": { r: "t1", p: 2 } };
   A.listeBauen();
   gleich(listeItems().length, 0, "Woche 1 gehört nicht zu Woche 0");
 });
@@ -64,7 +64,7 @@ gruppe("Vorrat");
 t("Was zuhause da ist, kommt nicht auf die Liste", () => {
   mitRezepten([testRezept("t1", [["Olivenöl", 10, "ml", "gw"], ["Möhren", 100, "g", "og"]])]);
   A.S.vorrat = { olivenoel: { n: "Olivenöl", k: "gw", da: true } };
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.listeBauen();
   wahr(!finde("Olivenöl"), "Olivenöl ausgelassen");
   wahr(finde("Möhren"), "Möhren dabei");
@@ -92,7 +92,7 @@ t("Einfache Mehrzahl wird erkannt", () => {
 gruppe("Zweiter Einkauf");
 t("Gekaufte Menge wird beim Abhaken festgehalten", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.listeBauen();
   const id = Object.keys(A.S.liste)[0];
   A.posten(id, true);
@@ -101,32 +101,32 @@ t("Gekaufte Menge wird beim Abhaken festgehalten", () => {
 });
 t("Beim erneuten Bauen erscheint nur die Differenz", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.listeBauen();
   const id = Object.keys(A.S.liste)[0];
   A.posten(id, true);                       /* 200 g gekauft */
-  A.S.plan = { "w0-0-m": { r: "t1", p: 5 } };  /* jetzt werden 500 g gebraucht */
+  A.S.plan = { "w0-0-a": { r: "t1", p: 5 } };  /* jetzt werden 500 g gebraucht */
   A.listeBauen();
   gleich(A.S.liste[id].q, 300, "nur der Rest");
   gleich(A.S.liste[id].on, false, "wieder offen");
 });
 t("Reicht das Gekaufte, bleibt der Posten erledigt", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 5 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 5 } };
   A.listeBauen();
   const id = Object.keys(A.S.liste)[0];
   A.posten(id, true);                       /* 500 g gekauft */
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };  /* Bedarf sinkt auf 200 g */
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };  /* Bedarf sinkt auf 200 g */
   A.listeBauen();
   gleich(A.S.liste[id].on, true, "bleibt abgehakt");
 });
 t("Ein Nachkauf ist in der Liste als solcher zu sehen", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.listeBauen();
   const id = Object.keys(A.S.liste)[0];
   A.posten(id, true);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 5 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 5 } };
   A.listeBauen();
   gleich(A.S.liste[id].gekauft, 200, "gekaufte Menge bleibt vermerkt");
   A.einkaufAnsicht = "woche";
@@ -134,7 +134,7 @@ t("Ein Nachkauf ist in der Liste als solcher zu sehen", () => {
 });
 t("Abhaken und wieder freigeben rechnet sauber zurück", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.listeBauen();
   const id = Object.keys(A.S.liste)[0];
   A.posten(id, true); A.posten(id, false);
@@ -145,14 +145,14 @@ t("Abhaken und wieder freigeben rechnet sauber zurück", () => {
 gruppe("Von Hand ergänzte Posten");
 t("Eigene Posten überleben den Neuaufbau", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.S.liste["taschentuecher_manuell"] = { n: "Taschentücher", q: 0, e: "", k: "so", on: false, nach: true, manuell: true };
   A.listeBauen();
   wahr(finde("Taschentücher"), "bleibt erhalten");
 });
 t("Eigener Posten mit Zutatennamen wird nicht doppelt geführt", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.S.liste[A.slug("Möhren_manuell")] = { n: "Möhren", q: 0, e: "", k: "og", on: false, manuell: true };
   A.listeBauen();
   const treffer = listeItems().filter(i => i.n === "Möhren");
@@ -190,7 +190,7 @@ t("Ohne Menge bleibt es beim Nachfüllen", () => {
 gruppe("Einen einzelnen Posten ändern");
 function einPosten() {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   A.listeBauen();
   return Object.keys(A.S.liste).find(k => A.S.liste[k].n === "Möhren");
 }
@@ -250,21 +250,21 @@ t("Eine falsche Angebotsmarkierung lässt sich abnehmen", () => {
 gruppe("Robustheit");
 t("Fehlende Liste nach einem Abgleich lässt die App nicht stürzen", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t1", p: 2 } };
   delete A.S.liste;                       /* Firebase liefert leere Objekte gar nicht erst zurück */
   A.listeBauen();
   wahr(finde("Möhren"), "Liste wurde neu aufgebaut");
 });
 t("Ein Plan mit unbekanntem Rezept wird übersprungen", () => {
   mitRezepten([testRezept("t1", [["Möhren", 100, "g", "og"]])]);
-  A.S.plan = { "w0-0-m": { r: "gibtsnicht", p: 2 }, "w0-1-a": { r: "t1", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "gibtsnicht", p: 2 }, "w0-1-a": { r: "t1", p: 2 } };
   A.listeBauen();
   gleich(listeItems().length, 1);
 });
 t("Rezept ohne Zutaten nach dem Abgleich stürzt nicht ab", () => {
   frisch();
   A.S.eigene.t9 = { id: "t9", n: "Ohne Zutaten", k: "veg", ma: ["m"] };   /* z und s fehlen, wie nach Firebase */
-  A.S.plan = { "w0-0-m": { r: "t9", p: 2 } };
+  A.S.plan = { "w0-0-a": { r: "t9", p: 2 } };
   A.listeBauen();
   gleich(listeItems().length, 0);
 });

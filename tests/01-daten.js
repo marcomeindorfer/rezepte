@@ -3,7 +3,7 @@
 load("tests/harness.js");
 
 const R_ALLE = A.REZEPTE;
-const ABT = A.ABT, MAHL = A.MAHL, NUT = A.NUT, ALL = A.ALL;
+const ABT = A.ABT, MAHL = A.MAHL_ALT, NUT = A.NUT, ALL = A.ALL;
 
 gruppe("Bestand");
 t("Rezepte sind vorhanden", () => wahr(R_ALLE.length >= 130, R_ALLE.length + " Rezepte"));
@@ -102,7 +102,7 @@ t("Snacks und Desserts stehen nie im Tagesplan", () => {
 });
 t("Für jede Mahlzeit gibt es genug Auswahl", () => {
   const knapp = [];
-  ["f", "m", "a"].forEach(mk => {
+  ["f", "a"].forEach(mk => {
     const n = R_ALLE.filter(r => A.istTagesgericht(r) && (r.ma || []).includes(mk)).length;
     if (n < 21) knapp.push(mk + ": nur " + n + " für 21 Plätze in drei Wochen");
   });

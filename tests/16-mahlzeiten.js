@@ -11,39 +11,40 @@ function frisch() {
   Object.keys(elemente).forEach(k => delete elemente[k]);
 }
 
-gruppe("Mittag und Abend sind eine Hauptspeise");
+gruppe("Es gibt nur noch Frühstück und Hauptgericht");
 t("Die Art des Gerichts bestimmt die Mahlzeit", () => {
   gleich(A.mahlzeitenZu("fruehstueck"), ["f"]);
-  gleich(A.mahlzeitenZu("haupt"), ["m", "a"]);
+  gleich(A.mahlzeitenZu("haupt"), ["a"]);
   gleich(A.mahlzeitenZu("snack"), []);
   gleich(A.mahlzeitenZu("dessert"), []);
 });
-t("Alte Rezepte gelten rückwirkend für beides", () => {
-  gleich(A.mahlzeitenNorm(["m"]), ["m", "a"], "„nur mittags“ passt jetzt auch abends");
-  gleich(A.mahlzeitenNorm(["a"]), ["m", "a"]);
-  gleich(A.mahlzeitenNorm(["m", "a"]), ["m", "a"]);
+t("Alte Rezepte gelten rückwirkend als Hauptgericht", () => {
+  gleich(A.mahlzeitenNorm(["m"]), ["a"], "„nur mittags“ ist jetzt ein Hauptgericht");
+  gleich(A.mahlzeitenNorm(["a"]), ["a"]);
+  gleich(A.mahlzeitenNorm(["m", "a"]), ["a"]);
+  gleich(A.mahlzeitenNorm(["f", "m", "a"]), ["f", "a"]);
   gleich(A.mahlzeitenNorm(["f"]), ["f"], "Frühstück bleibt Frühstück");
   gleich(A.mahlzeitenNorm([]), []);
   gleich(A.mahlzeitenNorm(["x"]), [], "Unsinn zählt nicht");
 });
-t("Ein mitgeliefertes Mittagsrezept lässt sich abends einplanen", () => {
+t("Ein mitgeliefertes Mittagsrezept lässt sich als Hauptgericht einplanen", () => {
   frisch();
   const mittags = A.REZEPTE.find(r => r.ma.length === 1 && r.ma[0] === "m");
   wahr(mittags, "kein Rezept mit alter Einteilung gefunden");
-  wahr(A.passtZuMahlzeit(mittags, "a"), mittags.n + " sollte abends passen");
-  wahr(A.passtZuMahlzeit(mittags, "m"));
+  wahr(A.passtZuMahlzeit(mittags, "a"), mittags.n + " sollte als Hauptgericht passen");
   wahr(!A.passtZuMahlzeit(mittags, "f"), "eine Hauptspeise ist kein Frühstück");
 });
 t("Ein Frühstück bleibt beim Frühstück", () => {
   frisch();
   const morgens = A.REZEPTE.find(r => A.typVon(r) === "fruehstueck");
   wahr(A.passtZuMahlzeit(morgens, "f"));
-  wahr(!A.passtZuMahlzeit(morgens, "m"), morgens.n + " gehört nicht auf den Mittagsplatz");
+  wahr(!A.passtZuMahlzeit(morgens, "a"), morgens.n + " gehört nicht aufs Hauptgericht");
 });
-t("Der Wochenplan hat weiterhin drei Felder je Tag", () => {
+t("Der Wochenplan hat zwei Felder je Tag", () => {
   frisch();
-  gleich(A.slots().length, 21, "Frühstück, Mittag und Abend bleiben getrennte Plätze");
-  gleich(A.MAHL.m, "Mittag"); gleich(A.MAHL.a, "Abend");
+  gleich(A.slots().length, 14, "Frühstück und Hauptgericht");
+  gleich(A.MAHL.f, "Frühstück"); gleich(A.MAHL.a, "Hauptgericht");
+  wahr(!A.MAHL.m, "kein Mittagsplatz mehr");
 });
 t("Ein selbst angelegtes Rezept bekommt die Mahlzeit aus seiner Art", () => {
   frisch();
@@ -54,7 +55,7 @@ t("Ein selbst angelegtes Rezept bekommt die Mahlzeit aus seiner Art", () => {
   document.getElementById("nfn").value = "Testgericht";
   A.nfSpeichern();
   const r = Object.values(A.S.eigene)[0];
-  gleich(r.ma, ["m", "a"]);
+  gleich(r.ma, ["a"]);
 });
 
 gruppe("Das Formular ist kürzer geworden");

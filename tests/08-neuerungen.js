@@ -11,7 +11,7 @@ function frisch() {
   netz.calls = []; meldungen.alert.length = 0; meldungen.confirm.length = 0;
 }
 function testRezept(id, z, extra) {
-  return { id, n: "Test " + id, k: "veg", typ: "haupt", ma: ["f", "m", "a"], m: A.ALL,
+  return { id, n: "Test " + id, k: "veg", typ: "haupt", ma: ["f", "a"], m: A.ALL,
     min: 20, p: 20, bl: 0, nut: [], why: "Test.", z, s: ["Kochen."], ...(extra || {}) };
 }
 const heuteSlot = mk => "w0-" + A.heuteIdx() + "-" + mk;
@@ -20,7 +20,7 @@ gruppe("1 · Heute-Karte im Wochenplan");
 t("Die Karte zeigt die drei Mahlzeiten des heutigen Tages", () => {
   frisch();
   A.S.eigene = { t1: testRezept("t1", [["Möhren", 100, "g", "og"]], { n: "Möhrensuppe" }) };
-  A.S.plan[heuteSlot("m")] = { r: "t1", p: 2 };
+  A.S.plan[heuteSlot("a")] = { r: "t1", p: 2 };
   const html = A.heuteKarte();
   wahr(/Heute/.test(html), "Überschrift");
   wahr(/Möhrensuppe/.test(html), "Gericht genannt");
@@ -98,7 +98,7 @@ t("Gefragt wird nur nach dem, was diese Woche vorkommt", () => {
     olivenoel: { n: "Olivenöl", k: "gw", da: true },
     backpulver: { n: "Backpulver", k: "gw", da: true }
   };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 2 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 2 };
   const noetig = A.vorratGebraucht();
   wahr(noetig.has(A.slug("Olivenöl")), "Olivenöl wird gebraucht");
   wahr(!noetig.has(A.slug("Backpulver")), "Backpulver nicht");
@@ -110,7 +110,7 @@ t("Die Abfrage zeigt nur das Nötige und bietet den Rest an", () => {
     olivenoel: { n: "Olivenöl", k: "gw", da: true },
     backpulver: { n: "Backpulver", k: "gw", da: true }
   };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 2 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 2 };
   A.vorratFrage();
   const html = elemente.sheet.innerHTML;
   wahr(/Olivenöl/.test(html), "Gebrauchtes gezeigt");
@@ -127,7 +127,7 @@ t("Restetage zählen bei der Vorratsfrage nicht mit", () => {
   frisch();
   A.S.eigene = { t1: testRezept("t1", [["Olivenöl", 10, "ml", "gw"]]) };
   A.S.vorrat = { olivenoel: { n: "Olivenöl", k: "gw", da: true } };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 0 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 0 };
   gleich(A.vorratGebraucht().size, 0);
 });
 
@@ -138,7 +138,7 @@ t("Die Liste merkt sich, aus welchen Gerichten ein Posten stammt", () => {
     t1: testRezept("t1", [["Möhren", 100, "g", "og"]], { n: "Suppe" }),
     t2: testRezept("t2", [["Möhren", 50, "g", "og"]], { n: "Salat" })
   };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 2 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 2 };
   A.S.plan["w0-1-a"] = { r: "t2", p: 2 };
   A.listeBauen();
   const posten = Object.values(A.S.liste)[0];
@@ -147,7 +147,7 @@ t("Die Liste merkt sich, aus welchen Gerichten ein Posten stammt", () => {
 t("Das Fenster nennt Gerichte und Teilmengen", () => {
   frisch();
   A.S.eigene = { t1: testRezept("t1", [["Möhren", 100, "g", "og"]], { n: "Möhrensuppe" }) };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 3 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 3 };
   A.listeBauen();
   const id = Object.keys(A.S.liste)[0];
   A.postenWoher(id);
@@ -189,16 +189,16 @@ t("Mittag und Abend bleiben unangetastet", () => {
     t2: testRezept("t2", [["Möhren", 100, "g", "og"]])
   };
   A.S.plan["w0-0-f"] = { r: "t1", p: 2 };
-  A.S.plan["w0-3-m"] = { r: "t2", p: 4 };
+  A.S.plan["w0-3-a"] = { r: "t2", p: 4 };
   A.fruehstueckUebernehmen();
-  gleich(A.S.plan["w0-3-m"], { r: "t2", p: 4 });
+  gleich(A.S.plan["w0-3-a"], { r: "t2", p: 4 });
 });
 
 gruppe("6 · Nur Gekochtes in den Verlauf");
 function wocheFuellen() {
   frisch();
   A.S.eigene = { t1: testRezept("t1", [["Möhren", 100, "g", "og"]]), t2: testRezept("t2", [["Reis", 80, "g", "tr"]]) };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 2 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 2 };
   A.S.plan["w0-1-a"] = { r: "t2", p: 2 };
 }
 t("Beim Abschließen wird erst gefragt", () => {
@@ -217,7 +217,7 @@ t("Angehaktes kommt in den Verlauf, der Plan wird geleert", () => {
 t("Abgewähltes bleibt draußen", () => {
   wocheFuellen();
   A.wocheAbschliessen();
-  A.abschlussTick("w0-0-m");
+  A.abschlussTick("w0-0-a");
   A.wocheAbschliessenJetzt();
   const drin = Object.values(A.S.verlauf).map(v => v.r);
   gleich(drin, ["t2"], "nur das Gekochte");
@@ -272,7 +272,7 @@ t("Ausgelassene Zutaten werden gezählt und genannt", () => {
   frisch();
   A.S.eigene = { t1: testRezept("t1", [["Olivenöl", 10, "ml", "gw"], ["Möhren", 100, "g", "og"]]) };
   A.S.vorrat = { olivenoel: { n: "Olivenöl", k: "gw", da: true } };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 2 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 2 };
   A.listeBauen();
   gleich(A.S.listeInfo.ausVorrat, 1);
   /* Gezählt werden verschiedene Zutaten, nicht ihre Vorkommen in allen Gerichten */
@@ -286,7 +286,7 @@ t("Ausgelassene Zutaten werden gezählt und genannt", () => {
 t("Ohne Vorratstreffer erscheint kein Hinweis", () => {
   frisch();
   A.S.eigene = { t1: testRezept("t1", [["Möhren", 100, "g", "og"]]) };
-  A.S.plan["w0-0-m"] = { r: "t1", p: 2 };
+  A.S.plan["w0-0-a"] = { r: "t1", p: 2 };
   A.listeBauen();
   gleich(A.S.listeInfo.ausVorrat, 0);
   A.tab = "einkauf";

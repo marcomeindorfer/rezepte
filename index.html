@@ -153,6 +153,28 @@ header h1{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .slot-s{font-size:12.5px;color:var(--ink-3);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--fill);color:var(--ink-2);border:0;white-space:nowrap}
 .slot-e{font-size:16px;color:var(--ink-3)}
+.slot-rest{background:var(--fill)}
+.slot-rest .slot-n{font-weight:400}
+.slot-fuss{font-size:12.5px;color:var(--ink-3);padding:8px 15px 10px;border-top:0.5px solid var(--line)}
+.pill-ok{color:var(--herb)}
+.regelchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.regelchip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:5px 10px;border-radius:99px;border:0;background:var(--sun-bg);color:var(--sun);font-weight:500;min-height:30px}
+.regelchip.ok{background:var(--herb-bg);color:var(--herb)}
+.regelchip i{font-style:normal;font-weight:700;display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center}
+.regelchip i svg{width:14px;height:14px}
+.regelliste{display:flex;flex-direction:column;gap:8px}
+.regelzeile{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:var(--r-s);padding:10px 12px}
+.regelzeile.aus{opacity:.55}
+.regel-haupt{flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:0;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.regel-haupt b{font-size:15px}
+.regelstand{font-size:12px;color:var(--sun);font-weight:500}
+.regelstand.ok{color:var(--herb)}
+.lmzeile{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:0.5px solid var(--line)}
+.lmzeile:first-child{border-top:0}
+.lm-n{flex:1;min-width:0;display:flex;flex-direction:column}
+.lm-n b{font-weight:500;font-size:15px}
+.lmzeile input{width:72px;text-align:right;flex:none}
+.lm-e{font-size:13px;color:var(--ink-3);flex:none}
 .slot button.pick{flex:1;text-align:left;background:transparent;border:0;padding:0;min-width:0}
 .mini{display:flex;align-items:center;gap:1px;background:var(--fill);border-radius:99px;padding:2px;flex:none}
 .mini button{width:28px;height:28px;border:0;background:transparent;border-radius:99px;font-size:16px;line-height:1;display:grid;place-items:center;color:var(--sea)}
@@ -360,14 +382,16 @@ const IKON={
   herz:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M12 20.5l-1.5-1.4C5.2 14.4 2 11.5 2 8A5 5 0 0 1 12 5.8 5 5 0 0 1 22 8c0 3.5-3.2 6.4-8.5 11.3z"/></svg>'
 };
 const NUT={eisen:"Eisen",jod:"Jod",omega3:"Omega-3",folat:"Folat",b12:"B12",calcium:"Calcium",zink:"Zink",ballast:"Ballaststoffe"};
-/* Der Wochenplan kennt weiterhin drei Felder je Tag – gegessen wird ja mittags
-   und abends. Die Rezepte kennen den Unterschied seit 4.1 nicht mehr: Was kein
-   Frühstück ist, ist eine Hauptspeise und passt zu beidem. Vorher musste man an
-   jedem Rezept ankreuzen, ob es mittags, abends oder beides geht – eine Frage,
-   die in diesem Haushalt nie eine Antwort hatte und die Rezeptliste um zwei
-   Filter aufgebläht hat, die dasselbe meinten. */
-const MAHL={f:"Frühstück",m:"Mittag",a:"Abend"};
-const MAHL_HAUPT=["m","a"];
+/* Seit 5.0 gibt es nur noch Frühstück und Hauptgericht. Das Hauptgericht wird
+   abends für vier gekocht: zwei Portionen gleich, zwei am nächsten Tag mittags.
+   Der Mittag ist damit kein eigener Platz mehr, sondern der Rest vom Vortag
+   (restVon). Der Planschlüssel „a“ bleibt, damit kein Plan wandern muss; alte
+   „m“-Felder hebt migrieren() auf. MAHL_ALT kennt „m“ nur noch, um die alte
+   Einteilung in den Rezeptdaten zu lesen. */
+const MAHL={f:"Frühstück",a:"Hauptgericht"};
+const MAHL_ALT={...MAHL,m:"Mittag"};
+const MAHL_HAUPT=["a"];
+const PLAN_MAHL=["f","a"];
 const mahlzeitenZu=typ=>typ==="fruehstueck"?["f"]:(typ==="haupt"?[...MAHL_HAUPT]:[]);
 const passtZuMahlzeit=(r,mk)=>!!r&&mahlzeitenNorm(r.ma).includes(mk);
 /* Alte Rezepte, die nur mittags oder nur abends passten, passen jetzt zu beidem */
@@ -376,7 +400,7 @@ const passtZuMahlzeit=(r,mk)=>!!r&&mahlzeitenNorm(r.ma).includes(mk);
    abends“); statt 134 Datensätze anzufassen, wird beim Vergleich normalisiert.
    Damit gilt die neue Regel rückwirkend, ohne dass irgendwo Daten wandern. */
 const mahlzeitenNorm=ma=>{
-  const l=(Array.isArray(ma)?ma:[]).filter(x=>MAHL[x]);
+  const l=(Array.isArray(ma)?ma:[]).filter(x=>MAHL_ALT[x]);
   if(!l.length) return [];
   if(l.includes("f")&&l.length===1) return ["f"];
   return l.includes("f")?["f",...MAHL_HAUPT]:[...MAHL_HAUPT];
@@ -1831,6 +1855,170 @@ function pruefUebernehmen(){
 }
 
 
+/* ===== Lebensmittel: Protein je 100 g =====
+   Jede Zutat, die in einem mitgelieferten Rezept oder einer Idee vorkommt, steht
+   hier mit ihrem Proteingehalt – roh bzw. so, wie sie ins Rezept geht (Linsen,
+   Reis und Nudeln trocken, Hülsenfrüchte aus der Dose abgetropft). Werte nach
+   Bundeslebensmittelschlüssel und Packungsangaben üblicher Aldi-Bio-Produkte.
+   Aufbau: [Protein g/100 g, Gruppe, Gewicht je Stück oder Dose in g, Sorte].
+   Die Gruppe zählt für die Vielfalt (gem, obst), die Sorte fasst Varianten
+   derselben Pflanze zusammen – Kirschtomaten und passierte Tomaten sind eine
+   Tomate, nicht zwei. Was hier fehlt, fragt die App ab und speichert es unter
+   S.lebensmittel; diese Einträge gewinnen immer. */
+const LM_GRUPPE={gem:"Gemüse",obst:"Obst",kraut:"Kräuter",huelse:"Hülsenfrüchte & Tofu",getreide:"Getreide & Brot",
+  beilage:"Kartoffeln & Co.",milch:"Milchprodukte & Käse",ei:"Eier",fleisch:"Fleisch",fisch:"Fisch",
+  nuss:"Nüsse & Saaten",fett:"Öle & Fette",wuerz:"Gewürze & Soßen",suess:"Süßes",sonst:"Sonstiges"};
+const LM={
+  "ahornsirup":[0,"suess"],"ajvar":[1.5,"wuerz"],"ananas":[0.4,"obst",150],"apfel":[0.3,"obst",150],
+  "apfelmus":[0.2,"obst",0,"apfel"],"aubergine":[1.2,"gem",300],"austernsoße":[1,"wuerz"],"avocado":[2,"gem",150],
+  "backpulver":[0,"sonst"],"bagel":[10,"getreide",90],"baguette":[8.5,"getreide",250],"balsamico":[0.5,"wuerz"],
+  "banane":[1.1,"obst",120],"basilikum":[3,"kraut"],"beeren":[0.8,"obst"],"blattspinat":[2.5,"gem",0,"spinat"],
+  "spinat":[2.5,"gem",0,"spinat"],"braune linsen":[24,"huelse",0,"linsen"],"brokkoli":[3.5,"gem",400],
+  "bulgur":[12,"getreide"],"burgerbrötchen":[9,"getreide",75],"burrata":[15,"milch",125],"butter":[0.7,"fett"],
+  "buttermilch":[3.4,"milch"],"cashewkerne":[18,"nuss"],"champignons":[3,"gem",20,"pilze"],
+  "cherrytomaten":[1,"gem",15,"tomate"],"chiasamen":[17,"nuss"],"chili":[2,"wuerz",10],"ciabatta":[9,"getreide",250],
+  "ciabattabrötchen":[9,"getreide",80],"couscous":[12,"getreide"],"currypaste":[2,"wuerz"],"currypulver":[12,"wuerz"],
+  "datteln":[2,"obst",8],"dill":[3.7,"kraut"],"eier":[12.5,"ei",60],"ei":[12.5,"ei",60],"eisbergsalat":[0.9,"gem",500,"salat"],
+  "erbsen":[5.5,"gem"],"erdnüsse":[25,"nuss"],"erdnussmus":[25,"nuss"],"essig":[0,"wuerz"],"falafel":[13,"huelse",20,"kichererbsen"],
+  "feldsalat":[1.8,"gem",0,"salat"],"fenchel":[1.2,"gem",250],"feta":[17,"milch",200],"fischstäbchen":[12,"fisch",30],
+  "fladenbrot":[9,"getreide",400],"forellenfilet":[20,"fisch",125],"frischkäse":[6,"milch"],"frühlingszwiebel":[1.8,"gem",15],
+  "gemüsebrühe":[0.3,"wuerz"],"geriebener käse":[27,"milch"],"getrocknete tomaten":[5,"gem",0,"tomate"],"gnocchi":[3.5,"beilage"],
+  "gouda":[25,"milch"],"granatapfelkerne":[1.7,"obst"],"grüne bohnen":[1.9,"gem"],"grüner spargel":[2.2,"gem",0,"spargel"],
+  "grünkohl":[4.3,"gem"],"gurke":[0.6,"gem",400,"gurke"],"haferflocken":[13.5,"getreide"],"hähnchenbrust":[23.5,"fleisch",150],
+  "hähnchenbrustfilet":[23.5,"fleisch",150],"hähnchenschenkel":[16,"fleisch",250],"halloumi":[21,"milch",225],
+  "hartweizengrieß":[11.5,"getreide"],"haselnüsse":[15,"nuss"],"hirse":[10.6,"getreide"],"hokkaidokürbis":[1.7,"gem",1000,"kürbis"],
+  "honig":[0.3,"suess"],"ingwer":[1.7,"wuerz",20],"kabeljaufilet":[17.5,"fisch",125],"kakaopulver":[20,"suess"],
+  "kapern":[2.3,"wuerz"],"kartoffeln":[2,"beilage",100],"käse":[25,"milch"],"kefir":[3.3,"milch"],
+  "kichererbsen":[7,"huelse",240],"kidneybohnen":[8,"huelse",240],"kimchi":[1.5,"gem",0,"kohl"],
+  "kirschtomaten":[1,"gem",15,"tomate"],"knoblauch":[6,"wuerz",5],"knollensellerie":[1.5,"gem",600,"sellerie"],
+  "kohlrabi":[2,"gem",300],"kokosmilch":[1.8,"sonst",400],"kokosraspeln":[6,"nuss"],"koriander":[2,"kraut"],
+  "kräuter der provence":[0,"wuerz"],"kresse":[4,"kraut"],"kreuzkümmel":[10,"wuerz"],"kümmel":[10,"wuerz"],
+  "kürbiskerne":[30,"nuss"],"kurkuma":[8,"wuerz"],"lachsfilet":[20,"fisch",125],"lachs":[20,"fisch",125],"lauch":[1.6,"gem",200],
+  "leinöl":[0,"fett"],"leinsamen":[20,"nuss"],"leinsamen geschrotet":[20,"nuss"],"limette":[0.4,"wuerz",60],
+  "lorbeerblatt":[0,"wuerz",1],"magerquark":[12,"milch"],"mais":[2.5,"gem",140],"mandelmus":[21,"nuss"],"mandeln":[21,"nuss"],
+  "mango":[0.6,"obst",300],"mehl":[10,"getreide"],"mie-nudeln":[11,"getreide"],"milch":[3.4,"milch"],"milchreis":[7,"getreide"],
+  "minze":[3.8,"kraut"],"misopaste":[12,"wuerz"],"möhren":[0.9,"gem",80,"möhre"],"möhre":[0.9,"gem",80,"möhre"],
+  "mozzarella":[18,"milch",125],"muskat":[6,"wuerz"],"muskatnuss":[6,"wuerz"],"naturjoghurt":[4,"milch"],"joghurt":[4,"milch"],
+  "nudeln":[12.5,"getreide"],"oliven":[1,"sonst"],"olivenöl":[0,"fett"],"orange":[1,"obst",180],"oregano":[9,"wuerz"],
+  "pak choi":[1.5,"gem",250],"paneer":[18,"milch"],"paniermehl":[10,"getreide"],"paprika":[1,"gem",150],
+  "paprikapulver":[14,"wuerz"],"parmesan":[33,"milch"],"passierte tomaten":[1.4,"gem",0,"tomate"],"pastinake":[1.3,"gem",150],
+  "pesto":[5,"wuerz"],"petersilie":[3,"kraut"],"pfirsich":[0.8,"obst",150],"pflaumen":[0.6,"obst",35],"pinienkerne":[14,"nuss"],
+  "putenschnitzel":[24,"fleisch",150],"quinoa":[14,"getreide"],"radieschen":[1,"gem",15],"rapsöl":[0,"fett"],"ras el hanout":[10,"wuerz"],
+  "räucherlachs":[20,"fisch",0,"lachs"],"räuchertofu":[16,"huelse",0,"tofu"],"reis":[7,"getreide"],"reisnudeln":[6,"getreide"],
+  "reispapier":[0.5,"getreide",8],"ricotta":[11,"milch",250],"rindergeschnetzeltes":[21,"fleisch"],"rinderhackfleisch":[20,"fleisch"],
+  "risottoreis":[7,"getreide"],"römersalat":[1.2,"gem",300,"salat"],"rosenkohl":[4.5,"gem",15],"rosinen":[2.5,"obst"],
+  "rosmarin":[3,"kraut"],"rote bete":[1.7,"gem",100],"rote linsen":[24,"huelse",0,"linsen"],"rote zwiebel":[1.2,"gem",100,"zwiebel"],
+  "rotweinessig":[0,"wuerz"],"rucola":[2.6,"gem",0,"salat"],"sahne":[2.4,"milch"],"salatgurke":[0.6,"gem",400,"gurke"],
+  "salbei":[3.5,"kraut",1],"sardinen":[24,"fisch",90],"sauerkraut":[1.5,"gem",0,"kohl"],"schalotten":[1.5,"gem",30,"zwiebel"],
+  "schmand":[2.6,"milch"],"schnittlauch":[3.6,"kraut"],"schokotropfen":[6,"suess"],"schwarze bohnen":[7.5,"huelse",240],
+  "seelachsfilet":[18,"fisch",100],"sellerie":[1,"gem",40,"sellerie"],"semmelbrösel":[10,"getreide"],"senf":[6,"wuerz"],
+  "sesam":[18,"nuss"],"sesamöl":[0,"fett"],"sesampaste":[18,"nuss"],"tahini":[18,"nuss"],"skyr":[11,"milch"],
+  "sojaschnetzel":[48,"huelse"],"sojasoße":[8,"wuerz"],"sonnenblumenkerne":[21,"nuss"],"speisequark":[11,"milch"],
+  "quark":[11,"milch"],"speisestärke":[0.3,"sonst"],"süßkartoffel":[1.6,"gem",250],"thunfisch":[24,"fisch",150],
+  "thymian":[9,"wuerz"],"toastbrot":[8,"getreide",25],"tofu":[14,"huelse",200],"tomate":[1,"gem",80,"tomate"],
+  "tomaten":[1,"gem",80,"tomate"],"tomatenmark":[4.5,"wuerz"],"tortillachips":[7,"getreide"],"udonnudeln":[4,"getreide"],
+  "vanillezucker":[0,"suess"],"vollkornbrot":[7,"getreide",50],"vollkornnudeln":[13,"getreide"],"walnüsse":[15,"nuss"],
+  "weintrauben":[0.7,"obst"],"weiße bohnen":[7,"huelse",240],"weißweinessig":[0,"wuerz"],"weizentortilla":[8,"getreide",60],
+  "zimt":[4,"wuerz"],"zitrone":[0.7,"wuerz",100],"zucchini":[1.5,"gem",250],"zucker":[0,"suess"],"zuckerschoten":[3,"gem"],
+  "zwiebel":[1.2,"gem",100,"zwiebel"],"zwiebeln":[1.2,"gem",100,"zwiebel"],
+  /* Häufige Zutaten aus eigenen Rezepten, die in den mitgelieferten fehlen */
+  "blumenkohl":[2.5,"gem",700],"kürbis":[1.7,"gem",1000,"kürbis"],"butternut":[1,"gem",1000,"kürbis"],"rotkohl":[1.5,"gem",0,"kohl"],
+  "weißkohl":[1.3,"gem",0,"kohl"],"wirsing":[3,"gem",0,"kohl"],"mangold":[2,"gem"],"spargel":[2,"gem",0,"spargel"],
+  "rote paprika":[1,"gem",150,"paprika"],"steckrübe":[1,"gem"],"pilze":[3,"gem",0,"pilze"],"birne":[0.5,"obst",150],
+  "heidelbeeren":[0.6,"obst",0,"beeren"],"himbeeren":[1.3,"obst",0,"beeren"],"erdbeeren":[0.8,"obst",0,"beeren"],
+  "kiwi":[1,"obst",75],"mandarine":[0.7,"obst",70],"clementine":[0.7,"obst",70,"mandarine"],"nektarine":[0.9,"obst",150],
+  "aprikose":[0.9,"obst",40],"kirschen":[1,"obst"],"grapefruit":[0.6,"obst",350],"hüttenkäse":[12,"milch"],
+  "griechischer joghurt":[6,"milch"],"sojajoghurt":[4,"huelse"],"hafermilch":[1,"getreide"],"sojamilch":[3.3,"huelse"],
+  "tempeh":[19,"huelse"],"seitan":[25,"huelse"],"edamame":[11,"huelse"],"proteinpulver":[80,"sonst"],
+  "garnelen":[19,"fisch"],"makrele":[19,"fisch"],"hering":[18,"fisch"],"forelle":[20,"fisch"],"putenbrust":[24,"fleisch",150],
+  "rinderhack":[20,"fleisch"],"hackfleisch":[19,"fleisch"],"kalbfleisch":[21,"fleisch"],"lammfleisch":[19,"fleisch"],
+  "emmentaler":[28,"milch"],"bergkäse":[28,"milch"],"cheddar":[25,"milch"],"pecorino":[30,"milch"],"grana padano":[33,"milch"],
+  "crème fraîche":[2.4,"milch"],"saure sahne":[3,"milch"],"brot":[8,"getreide",50],"brötchen":[9,"getreide",60],
+  "dinkelmehl":[11,"getreide"],"vollkornmehl":[12,"getreide"],"polenta":[8,"getreide"],"buchweizen":[10,"getreide"],
+  "grünkern":[11,"getreide"],"kartoffel":[2,"beilage",100],"pistazien":[20,"nuss"],"hanfsamen":[30,"nuss"],
+  "linsen":[24,"huelse",0,"linsen"],"belugalinsen":[24,"huelse",0,"linsen"],"tellerlinsen":[24,"huelse",0,"linsen"]
+};
+/* Gruppen, die für die Wochenvielfalt zählen */
+const LM_VIELFALT=["gem","obst"];
+/* Saisonkalender für Deutschland, je Sorte die Monate aus Freiland oder Lager.
+   Was nicht hier steht (Bananen, Avocado, Süßkartoffel, Tiefkühlware), ist das
+   ganze Jahr gleich gut oder gleich weit gereist und zählt weder dafür noch dagegen. */
+const SAISON={
+  apfel:[1,2,3,4,5,6,7,8,9,10,11,12],birne:[8,9,10,11,12,1,2,3],aubergine:[7,8,9,10],beeren:[6,7,8,9],
+  blumenkohl:[6,7,8,9,10,11],brokkoli:[6,7,8,9,10],tomate:[7,8,9,10],fenchel:[6,7,8,9,10],
+  frühlingszwiebel:[4,5,6,7,8,9,10],grünkohl:[11,12,1,2],gurke:[6,7,8,9],kürbis:[8,9,10,11,12,1,2],
+  kohlrabi:[5,6,7,8,9,10],mangold:[6,7,8,9,10],pastinake:[10,11,12,1,2,3],paprika:[7,8,9,10],
+  radieschen:[4,5,6,7,8,9,10],rosenkohl:[10,11,12,1,2],salat:[5,6,7,8,9,10],feldsalat:[10,11,12,1,2,3],
+  spargel:[4,5,6],zucchini:[6,7,8,9],zuckerschoten:[6,7,8],steckrübe:[10,11,12,1,2],wirsing:[9,10,11,12,1,2,3],
+  erdbeeren:[5,6,7],himbeeren:[6,7,8,9],heidelbeeren:[7,8,9],kirschen:[6,7,8],pflaumen:[8,9],
+  pfirsich:[6,7,8,9],aprikose:[6,7,8],nektarine:[6,7,8,9],weintrauben:[8,9,10],granatapfelkerne:[10,11,12,1],
+  orange:[11,12,1,2,3],mandarine:[11,12,1,2],kiwi:[11,12,1,2,3,4],grapefruit:[11,12,1,2,3],
+  rucola:[5,6,7,8,9,10],"grüne bohnen":[7,8,9]
+};
+/* Pluspunkte für Gemüse und Obst der Saison, deutlich mehr Abzug für das, was
+   gerade keine hat – Spargel im Oktober soll nicht vorgeschlagen werden. */
+function saisonPunkte(r,monat){
+  let p=0;
+  const gesehen=new Set();
+  (r.z||[]).forEach(([n])=>{
+    if(/\btk\b|tiefk(ü|ue)hl|\(dose\)|getrocknet/i.test(n)) return;
+    const lm=lmFinden(n); if(!lm||!LM_VIELFALT.includes(lm.g)) return;
+    const s=SAISON[lm.key]||SAISON[lm.sorte]; if(!s||gesehen.has(lm.sorte)) return;
+    gesehen.add(lm.sorte);
+    p+=s.includes(monat)?0.5:-1.2;
+  });
+  return Math.max(-3,Math.min(2,p));
+}
+/* Was im Namen nur die Form beschreibt, nicht das Lebensmittel */
+const LM_ZUSATZ=/\b(bio|tk|tiefgekühlt|frisch|frische|frischer|vorgegart|gegart|gekocht|getrocknet|geschält|gewürfelt|gehackt|abgetropft|natur|dose|glas|packung|klein|kleine|große|groß|mittelgroße|reif|reife|optional)\b/g;
+const lmSchluessel=n=>String(n||"").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[,;].*$/,"")
+  .replace(/-(?=\s|$)/g," ").replace(LM_ZUSATZ," ").replace(/\s+/g," ").trim();
+/* Sucht den Eintrag zu einem Zutatennamen: eigener Eintrag, genauer Name, Mehrzahl,
+   zuletzt das Wortende – „Bio-Rispentomaten“ sind Tomaten, wie beim Angebotsabgleich. */
+let lmVersion=0;                       /* zählt mut() hoch, wenn sich ein Lebensmittel ändert */
+const _lmCache=new Map(); let _lmCacheFuer=null, _lmCacheV=-1;
+function lmFinden(name){
+  const eig=(S&&S.lebensmittel)||{};
+  if(_lmCacheFuer!==eig||_lmCacheV!==lmVersion){ _lmCache.clear(); _lmCacheFuer=eig; _lmCacheV=lmVersion; }
+  const ck=String(name);
+  if(_lmCache.has(ck)) return _lmCache.get(ck);
+  const t=lmFindenRoh(name,eig);
+  _lmCache.set(ck,t);
+  return t;
+}
+function lmFindenRoh(name,eig){
+  const k=lmSchluessel(name); if(!k) return null;
+  const aus=(key,quelle)=>{
+    const e=quelle==="eigen"?eig[key]:LM[key]; if(!e) return null;
+    if(quelle==="eigen") return {key,p:+e.p||0,g:e.g||"sonst",stk:+e.stk||0,sorte:e.sorte||key,eigen:true};
+    return {key,p:e[0],g:e[1],stk:e[2]||0,sorte:e[3]||key,eigen:false};
+  };
+  const varianten=[k,k.replace(/(en|n|e|s)$/,""),k+"n",k+"en",k+"e"];
+  for(const v of varianten){ if(eig[v]) return aus(v,"eigen"); }
+  for(const v of varianten){ if(LM[v]) return aus(v,"lm"); }
+  /* Wortende: das längste bekannte Lebensmittel, auf das der Name endet */
+  const kompakt=k.replace(/[\s-]/g,"");
+  let best=null;
+  for(const key of [...Object.keys(eig),...Object.keys(LM)]){
+    const kk=key.replace(/[\s-]/g,"");
+    if(kk.length>=4&&kompakt.length>kk.length&&kompakt.endsWith(kk)&&(!best||kk.length>best.replace(/[\s-]/g,"").length)) best=key;
+  }
+  if(best) return eig[best]?aus(best,"eigen"):aus(best,"lm");
+  return null;
+}
+/* Zutaten, deren Proteinwert die App nicht kennt – die werden abgefragt.
+   Gewürze in Prisen und Kleinstmengen fallen nicht ins Gewicht und zählen nicht. */
+function lmUnbekannt(){
+  const m={};
+  RZ_ALLE().forEach(r=>(r.z||[]).forEach(([n,q,e])=>{
+    if(lmFinden(n)) return;
+    if(["Prise","Msp"].includes(e)) return;
+    const k=lmSchluessel(n); if(!k||k==="wasser"||k==="salz"||k==="pfeffer") return;
+    (m[k]=m[k]||{key:k,n:String(n).replace(/\([^)]*\)/g,"").trim(),rz:new Set()}).rz.add(r.id);
+  }));
+  return Object.values(m).map(x=>({...x,rz:[...x.rz]})).sort((a,b)=>b.rz.length-a.rz.length);
+}
+
 /* ===== Grobe Schätzung von Protein und Aufwand =====
    Nur ein Anhaltspunkt, damit ein neues Rezept nicht mit 20 g und 30 Minuten
    dasteht und den Wochenschnitt verfälscht. Sobald du ein Feld anfasst,
@@ -1886,6 +2074,9 @@ const EINHEIT_G={g:1,kg:1000,ml:1,l:1000,EL:15,TL:5,Msp:1,Prise:1,Dose:250,Packu
   Stange:80,Zweig:4,Schale:250,"Würfel":10,Stk:0,Zehe:5};
 function zutatGramm(name,menge,einheit){
   if(!menge) return 0;
+  /* Die Lebensmitteltabelle kennt das echte Gewicht von Stück und Dose */
+  const lm=lmFinden(name);
+  if(lm&&lm.stk&&(einheit==="Stk"||!einheit||einheit==="Dose")) return menge*lm.stk;
   if(einheit==="Stk"||!einheit){
     const t=slug(name);
     for(const [k,g] of Object.entries(STUECK)) if(t.includes(k)) return menge*g;
@@ -1895,6 +2086,7 @@ function zutatGramm(name,menge,einheit){
   return f?menge*f:menge*STUECK_STD;
 }
 function proteinJe100(name){
+  const lm=lmFinden(name); if(lm) return lm.p;
   for(const [re,g] of PROT100) if(re.test(name)) return g;
   return 1.5;   /* Gemüse und alles Unbekannte: sehr wenig, aber nicht null */
 }
@@ -1904,6 +2096,46 @@ function proteinSchaetzen(zut){
   let g=0;
   zut.forEach(([n,m,e])=>{ g+=zutatGramm(n,m,e)*proteinJe100(n)/100; });
   return Math.max(0,Math.round(g));
+}
+/* Seit 5.0 rechnet die App das Protein der Haupt- und Frühstücksgerichte aus
+   der Lebensmitteltabelle aus, statt den einmal geschätzten Wert zu glauben.
+   Der alte Wert bleibt in pListe, falls ein Rezept keine Zutaten hat. Snacks und
+   Desserts behalten ihren Wert – dort ist eine „Portion“ oft ein ganzes Blech.
+   Neu gerechnet wird, sobald sich ein Lebensmittel ändert (lmVersion). */
+let _werteStand=null;
+function rezeptWerteAuffrischen(){
+  const stand=lmVersion+"|"+JSON.stringify((S&&S.lebensmittel)||{});
+  if(_werteStand===stand) return;
+  _werteStand=stand;
+  REZEPTE.forEach(r=>{
+    if(r.pListe===undefined) r.pListe=r.p;
+    const t=typVon(r);
+    if(t==="haupt"||t==="fruehstueck") r.p=proteinSchaetzen(r.z)||r.pListe;
+  });
+}
+/* Aktive Zeit: Vorbereitung und Zubereitung, ohne die Minuten im Ofen – da muss
+   niemand danebenstehen. Ein Schritt zählt als Ofenzeit, wenn er vom Ofen, von
+   Grad oder vom Backen spricht (in der Pfanne backen zählt nicht). Innerhalb
+   eines Schritts gilt die größte Zahl („nach 10 Minuten Zwiebel zugeben“ läuft
+   parallel), über die Schritte hinweg wird addiert. Wer akt im Rezept setzt,
+   gewinnt. */
+const OFEN_RE=/ofen|°\s?c|\bbacken|mitbacken|überbacken|uberbacken|im rohr/i;
+function ofenMinuten(schritte){
+  let summe=0;
+  (schritte||[]).forEach(s=>{
+    s=String(s);
+    if(!OFEN_RE.test(s)||/pfanne/i.test(s)) return;
+    const zahlen=[...s.matchAll(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(?:min|minuten)\b/gi)].map(m=>+(m[2]||m[1]));
+    if(zahlen.length) summe+=Math.max(...zahlen);
+  });
+  return summe;
+}
+function aktivMin(r){
+  if(!r) return 0;
+  if(+r.akt>0) return +r.akt;
+  const ges=+r.min||0;
+  const ofen=Math.min(ofenMinuten(r.s),Math.max(0,ges-5));
+  return Math.max(5,Math.round((ges-ofen)/5)*5);
 }
 /* Aufwand aus Zutatenzahl und den Garverfahren, die im Text vorkommen */
 const AUFWAND=[
@@ -2017,7 +2249,7 @@ function nfSpeichern(){
   schaetzungAuffrischen();
   const id=nf.id||neueId("u");
   const typ=nf.typ||"haupt";
-  const r={id,n:nf.n.trim(),k:nf.k,kFest:!!nf.kFest,typ,ma:mahlzeitenZu(typ),m:ALL,min:Math.max(1,nf.min),p:Math.max(0,nf.p),bl:0,nut:[],
+  const r={id,n:nf.n.trim(),k:nf.k,kFest:!!nf.kFest,typ,ma:mahlzeitenZu(typ),m:ALL,min:Math.max(1,nf.min),p:Math.max(0,nf.p),pAuto:nf.pAuto!==false,bl:0,nut:[],
     why:nf.why||"Selbst angelegt.",z:parseZutaten(nf.zText),s:parseSchritte(nf.sText),src:"eigen"};
   if(nf.q.trim())r.q=nf.q.trim();
   /* Bearbeitetes Grundrezept behält Saison, Blähfaktor und Nährstoffe des Originals */
@@ -2495,8 +2727,8 @@ function einplanen(rid){
       <div class="toggle" style="width:100%;margin:12px 0">
         ${[0,1,2].map(x=>`<button style="flex:1" aria-pressed="${w===x}" onclick="epWoche(${x},'${rid}')">${["Diese","Nächste","Übernächste"][x]}<br><span style="font-family:var(--mono);font-size:10px;opacity:.75">${kwPlus(x)}</span></button>`).join("")}</div>
       <div class="grid3">
-        <span></span><span style="text-align:center;font-size:11px">Mittag</span><span style="text-align:center;font-size:11px">Abend</span>
-        ${TAGE.map((tn,d)=>`<span>${tn.slice(0,2)}${w===0&&d===heuteIdx()?" ·":""}</span>${["m","a"].map(mk=>{
+        <span></span><span style="text-align:center;font-size:11px">Frühstück</span><span style="text-align:center;font-size:11px">Hauptgericht</span>
+        ${TAGE.map((tn,d)=>`<span>${tn.slice(0,2)}${w===0&&d===heuteIdx()?" ·":""}</span>${PLAN_MAHL.map(mk=>{
           const k="w"+w+"-"+d+"-"+mk, e=S.plan[k], belegt=e&&R(e.r);
           const passt=passtZuMahlzeit(r,mk);
           return `<button class="${belegt?"voll":""}" onclick="epSetzen('${k}','${rid}')" title="${belegt?esc(belegt.n):""}">${belegt?"belegt":(passt?"frei":"·")}</button>`;
@@ -2506,7 +2738,7 @@ function einplanen(rid){
       <button class="btn btn-wide btn-ghost" style="margin-top:8px" onclick="closeSheet()">Abbrechen</button>`;
   };
   window.epWoche=(x,id)=>{w=x;openSheet(body(),true);};
-  window.epSetzen=(k,id)=>{mut("plan/"+k,{r:id,p:S.portionStd||2},false);if(!S.sammlung[id])mut("sammlung/"+id,Date.now(),false);closeSheet();planWoche=+k[1];go("woche");};
+  window.epSetzen=(k,id)=>{mut("plan/"+k,{r:id,p:portionVorgabe(slotMahl(k))},false);if(!S.sammlung[id])mut("sammlung/"+id,Date.now(),false);closeSheet();planWoche=+k[1];go("woche");};
   openSheet(body());
 }
 
@@ -2839,7 +3071,7 @@ function extraWaehlen(){
     return pool.map(r=>{const [lbl,tag,,kk]=KIND[r.k];
       return `<div class="rec ${kk}" onclick="extraSetzen('${r.id}')"><div class="rec-b">
         <div class="rec-t">${esc(r.n)}</div>
-        <div class="rec-m">${TYP[typVon(r)]} · ${r.min} Min</div>
+        <div class="rec-m">${TYP[typVon(r)]} · ${aktivMin(r)} Min</div>
         <div class="rec-tags"><span class="tag ${tag}">${lbl}</span><span class="pill">${r.p} g Protein</span>${imAngebot(r).length?'<span class="tag t-sun">Im Angebot</span>':""}</div>
       </div><span class="add-b">+</span></div>`;}).join("");
   };
@@ -2932,7 +3164,7 @@ function vZusatz(id){
 
 /* ============ Zustand ============ */
 const KEY="kuechenplan.v2";   /* bleibt stabil, damit Updates keine Daten verwaisen lassen */
-const VERSION="4.1";
+const VERSION="5.0";
 const TAG=86400000;
 const FRIST={spaeter:30,alt:60,ungekocht:120,geprueft:90,idee:120};   /* Tage */
 let idZaehler=0;
@@ -2942,7 +3174,7 @@ const slug=s=>String(s).toLowerCase().replace(/[äÄ]/g,"ae").replace(/[öÖ]/g,
 const START=["b1","b2","b5","b10x","l2","l4","f1","f4","m2","m5","v1","v2","v7","v10","v11"].filter(x=>x!=="b10x");
 const leer=()=>({
   sammlung:Object.fromEntries(START.map(i=>[i,Date.now()])),
-  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, angebote:{}, quellen:{}, extra:{}, listen:{}, portionStd:2, plan:{}, liste:{}, verlauf:{}, still:true,
+  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, angebote:{}, quellen:{}, extra:{}, listen:{}, regeln:{}, lebensmittel:{}, portionStd:2, portionHaupt:4, plan:{}, liste:{}, verlauf:{}, still:true,
   route:[...ABT_STD],
   vorrat:Object.fromEntries(VORRAT_STD.map(v=>[slug(v.n),{...v,da:true}]))
 });
@@ -2973,7 +3205,10 @@ function rezeptNorm(r){
     kFest:!!r.kFest,
     ma:mahlzeitenNorm(arr(r.ma,[])).length?mahlzeitenNorm(arr(r.ma,[])):[...MAHL_HAUPT],
     m:arr(r.m,[]).length?arr(r.m,[]):ALL,
-    min:+r.min||30, p:+r.p||20, bl:[0,1,2].includes(r.bl)?r.bl:0,
+    min:+r.min||30, bl:[0,1,2].includes(r.bl)?r.bl:0,
+    /* Von Hand oder aus dem Kochbuch eingetragenes Protein bleibt; was die App
+       selbst geschätzt hat (pAuto), rechnet sie mit der Lebensmitteltabelle neu */
+    p:r.pAuto&&arr(r.z,[]).length?(proteinSchaetzen(arr(r.z,[]).map(x=>arr(x,null)).filter(x=>Array.isArray(x)&&x.length>=3&&x[0]))||+r.p||20):(+r.p||20),
     nut:arr(r.nut,[]).filter(x=>NUT[x]),
     z:arr(r.z,[]).map(x=>arr(x,null)).filter(x=>Array.isArray(x)&&x.length>=3&&x[0]),
     s:arr(r.s,[]).map(String),
@@ -3094,6 +3329,21 @@ function migrieren(){
   if(!S.weg||typeof S.weg!=="object"){S.weg={};neu=true;}
   if(grabsteineAufraeumen())neu=true;
   Object.keys(S.geloescht).forEach(id=>{ if(S.sammlung[id]){delete S.sammlung[id];neu=true;} });
+  /* 5.0: Mittag ist kein eigener Platz mehr. Ein Mittagsgericht rückt aufs
+     Hauptgericht, wenn dort nichts steht, sonst fällt es weg. Einzeln über mut(),
+     damit der Grabstein das Feld auch auf dem anderen Handy entfernt. */
+  if(!S.regeln||typeof S.regeln!=="object") S.regeln={};
+  if(!S.lebensmittel||typeof S.lebensmittel!=="object") S.lebensmittel={};
+  Object.keys(S.plan||{}).filter(k=>/^w\d-\d-m$/.test(k)).forEach(k=>{
+    const v=S.plan[k], ziel=k.replace(/-m$/,"-a");
+    if(v&&(v.r||v.aus)&&!(S.plan[ziel]&&(S.plan[ziel].r||S.plan[ziel].aus))) mut("plan/"+ziel,{...v},false);
+    mut("plan/"+k,null,false);
+  });
+  /* Die mitgelieferten Essensregeln einmalig anlegen. Gelöschte Standardregeln
+     tragen „weg“ und bleiben deshalb weg, statt beim nächsten Start wiederzukommen. */
+  /* Mit Zeitstempel 1: jede echte Änderung auf dem anderen Handy ist jünger und gewinnt */
+  Object.entries(REGELN_STD).forEach(([id,r])=>{ if(!S.regeln[id]){ S.regeln[id]={...r,ts:1}; senden("regeln/"+id,S.regeln[id]); } });
+  schreibenLokal();
   if(neu){schreibenLokal();if(basis()){senden("plan",S.plan);senden("sammlung",S.sammlung);senden("archiv",S.archiv);senden("spaeter",S.spaeter);senden("geprueft",S.geprueft);}}
 }
 function schreibenLokal(){
@@ -3165,7 +3415,7 @@ function senden(pfad,wert){
 /* Liste und Plan bearbeiten beide Geräte gleichzeitig. Ohne Zeitstempel kann das
    Zusammenführen die zwei Stände nicht unterscheiden und nimmt immer den fernen –
    im Markt Abgehaktes stünde danach wieder offen da. */
-const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","angebote"]);
+const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","angebote","regeln","lebensmittel"]);
 /* Rezepte haben ihre Grabsteine (S.geloescht) seit jeher. Alles andere hatte keine –
    und ohne sie macht das Zusammenführen jede Löschung der anderen Person rückgängig:
    Ein Eintrag, den nur noch diese Seite kennt, sieht genauso aus, ob ihn die eigene
@@ -3224,6 +3474,7 @@ function stempeln(pfad,wert){
   return (p.length===2&&GESTEMPELT.has(p[0])) ? {...wert,ts:Date.now()} : wert;
 }
 function mut(pfad,wert,neuZeichnen=true){
+  if(String(pfad).startsWith("lebensmittel")) lmVersion++;
   wert=stempeln(pfad,wert);
   grabsteinePflegen(pfad,wert);
   setPfad(S,pfad,wert); schreibenLokal(); senden(pfad,wert);
@@ -3293,6 +3544,7 @@ function zusammenfuehren(fern){
   neu.route=(fern&&fern.route)||S.route;
   neu.still=fern&&fern.still!==undefined?fern.still:S.still;
   neu.portionStd=(fern&&fern.portionStd)||S.portionStd||2;
+  neu.portionHaupt=(fern&&fern.portionHaupt)||S.portionHaupt||4;
   /* Rein örtliche Notizen zur Einkaufsliste – sie stehen nicht in leer() und wären
      nach jedem Zusammenführen verschwunden, samt dem Hinweis, was der Vorrat deckt. */
   neu.listeInfo=S.listeInfo;
@@ -3401,6 +3653,7 @@ function nav(){
 function go(t){tab=t;render();scrollTo(0,0);}
 const TITEL={woche:["Diese Woche","Wochenplan"],rezepte:["Sammlung","Meine Rezepte"],entdecken:["Vorschläge","Entdecken"],einkauf:["Einkauf","Einkaufsliste"],mehr:["Einstellungen","Mehr"]};
 function render(){
+  rezeptWerteAuffrischen();
   const [eb,ti]=TITEL[tab];
   document.getElementById("eyebrow").textContent=eb;
   document.getElementById("title").textContent=ti;
@@ -3413,9 +3666,21 @@ function render(){
 
 /* ============ Wochenplan ============ */
 let planWoche=0, erledigtWeg=true, einkaufAnsicht="woche";   /* 0 = diese Woche, 1 = nächste, 2 = übernächste */
-const slots=(w=planWoche)=>{const a=[];for(let d=0;d<7;d++)for(const mk of["m","a"])a.push("w"+w+"-"+d+"-"+mk);return a;};
+const slots=(w=planWoche)=>{const a=[];for(let d=0;d<7;d++)for(const mk of PLAN_MAHL)a.push("w"+w+"-"+d+"-"+mk);return a;};
 const slotTag=k=>+k.split("-")[1];
 const slotMahl=k=>k.split("-")[2];
+/* Wie viele essen mit – und wie viel vom Hauptgericht gekocht wird */
+const personen=()=>S.portionStd||2;
+const portionVorgabe=mk=>mk==="a"?(S.portionHaupt||4):personen();
+/* Der Rest vom Vortag: was vom Hauptgericht übrig bleibt, nachdem alle satt sind.
+   Montag erbt vom Sonntag der Vorwoche – der steht nach dem Abschluss unter „wv-6-a“. */
+function restVon(w,d,plan=S.plan){
+  const k=d>0?"w"+w+"-"+(d-1)+"-a":(w>0?"w"+(w-1)+"-6-a":"wv-6-a");
+  const e=plan[k]; if(!e||e.aus||!e.p) return null;
+  const r=R(e.r); if(!r) return null;
+  const rest=(e.p||0)-personen();
+  return rest>0?{r,port:rest,k}:null;
+}
 function kwPlus(n){const d=new Date();d.setDate(d.getDate()+n*7);return kw(d);}
 function planStat(w=planWoche){
   const z={fisch:0,fleisch:0,veg:0};
@@ -3431,38 +3696,50 @@ function planStat(w=planWoche){
 let tagOffen={};
 function tagUmschalten(k){ tagOffen[k]=!tagOffen[k]; render(); }
 function tagZeile(d){
-  const eintraege=["m","a"].map(mk=>{const k="w"+planWoche+"-"+d+"-"+mk;return {mk,k,e:S.plan[k]};});
+  const eintraege=PLAN_MAHL.map(mk=>{const k="w"+planWoche+"-"+d+"-"+mk;return {mk,k,e:S.plan[k]};});
+  const rest=restVon(planWoche,d);
   const voll=eintraege.filter(x=>x.e&&(R(x.e.r)||x.e.aus)).length;
-  const bl2=eintraege.filter(x=>{const r=x.e&&R(x.e.r);return r&&r.bl===2;}).length;
+  const bl2=eintraege.filter(x=>{const r=x.e&&R(x.e.r);return r&&r.bl===2;}).length+(rest&&rest.r.bl===2?1:0);
   const istHeute=planWoche===0&&d===heuteIdx();
   const schluessel="w"+planWoche+"-"+d;
   const offen=!!tagOffen[schluessel];
+  const prot=proteinTag(planWoche,d), ziel=proteinZiel();
   /* Zugeklappt zählt, was auf dem Tisch steht – nicht, wie viele Felder belegt sind */
   const namen=eintraege.map(({e})=>{if(e&&e.aus)return "Auswärts";const r=e&&R(e.r);return r?r.n:null;}).filter(Boolean);
   const kurz=namen.length?namen.join(" · "):"nichts geplant";
+  const protPill=prot?`<span class="pill${ziel&&prot>=ziel?" pill-ok":""}">${prot} g</span>`:"";
+  const restZeile=rest?`<div class="slot slot-rest"><span class="slot-l">Reste</span>
+      <button class="pick" onclick="detail('${rest.r.id}')"><span class="slot-m">
+        <span class="slot-n">${esc(rest.r.n)}</span>
+        <span class="slot-s">vom Vortag · ${rest.port} Portion${rest.port===1?"":"en"}${rest.port<personen()?" – reicht nicht für alle":""}</span></span></button></div>`
+    :`<div class="slot slot-rest"><span class="slot-l">Reste</span><span class="slot-e" style="font-size:14px">Keine Reste vom Vortag</span></div>`;
+  const zeile=({mk,k,e})=>{
+    const r=e&&R(e.r);
+    if(e&&e.aus) return `<div class="slot"><span class="slot-l">${MAHL[mk].slice(0,6)}</span>
+      <button class="pick" onclick="waehle('${k}','${mk}')"><span class="slot-m">
+        <span class="slot-n" style="color:var(--ink-3);font-weight:400">Auswärts</span>
+        <span class="slot-s">Kein Essen geplant</span></span></button>
+      <button class="btn btn-ghost btn-s" onclick="mut('plan/${k}',null)" aria-label="entfernen">${IKON.kreuz}</button></div>`;
+    if(!r) return `<div class="slot"><span class="slot-l">${MAHL[mk].slice(0,6)}</span>
+      <button class="pick" onclick="waehle('${k}','${mk}')"><span class="slot-e">+ ${mk==="a"?"Hauptgericht":"Frühstück"} wählen</span></button></div>`;
+    const [lbl,,dot]=KIND[r.k];
+    const ueber=mk==="a"&&e.p>personen()?` · ${e.p-personen()} für morgen`:"";
+    return `<div class="slot"><span class="slot-l">${MAHL[mk].slice(0,6)}</span>
+      <button class="pick" onclick="detail('${r.id}','${k}')"><span class="slot-m">
+        <span class="slot-n">${esc(r.n)}</span>
+        <span class="slot-s"><i class="dot ${dot}"></i>${lbl} · ${aktivMin(r)} Min${ueber}${e.p===0?'<span class="pill" style="background:var(--sea-bg);color:var(--sea);border-color:var(--sea)">Reste, nichts einkaufen</span>':`<span class="pill">${r.p} g Protein</span>`}</span></span></button>
+      <span class="mini"><button onclick="port('${k}',-1)" aria-label="weniger">−</button><b>${e.p===0?"R":(e.p||portionVorgabe(mk))}</b><button onclick="port('${k}',1)" aria-label="mehr">+</button></span>
+      <button class="btn btn-ghost btn-s" onclick="mut('plan/${k}',null)" aria-label="entfernen">${IKON.kreuz}</button></div>`;
+  };
   return `<div class="day${istHeute?" heute":""}">
     <button class="day-h" onclick="tagUmschalten('${schluessel}')" aria-expanded="${offen}">
       <span class="day-t"><b>${TAGE[d]}${istHeute?'<i class="heutetag">HEUTE</i>':""}</b>
         <span class="day-k">${esc(kurz)}</span></span>
-      <span class="day-z">${voll} von 2<i class="chev${offen?" auf":""}">${IKON.chevron}</i></span>
+      <span class="day-z">${protPill}${voll} von 2<i class="chev${offen?" auf":""}">${IKON.chevron}</i></span>
     </button>
-    ${offen?eintraege.map(({mk,k,e})=>{
-      const r=e&&R(e.r);
-      if(e&&e.aus) return `<div class="slot"><span class="slot-l">${MAHL[mk].slice(0,6)}</span>
-        <button class="pick" onclick="waehle('${k}','${mk}')"><span class="slot-m">
-          <span class="slot-n" style="color:var(--ink-3);font-weight:400">Auswärts</span>
-          <span class="slot-s">Kein Essen geplant</span></span></button>
-        <button class="btn btn-ghost btn-s" onclick="mut('plan/${k}',null)" aria-label="entfernen">${IKON.kreuz}</button></div>`;
-      if(!r) return `<div class="slot"><span class="slot-l">${MAHL[mk].slice(0,6)}</span>
-        <button class="pick" onclick="waehle('${k}','${mk}')"><span class="slot-e">+ Gericht wählen</span></button></div>`;
-      const [lbl,,dot]=KIND[r.k];
-      return `<div class="slot"><span class="slot-l">${MAHL[mk].slice(0,6)}</span>
-        <button class="pick" onclick="detail('${r.id}','${k}')"><span class="slot-m">
-          <span class="slot-n">${esc(r.n)}</span>
-          <span class="slot-s"><i class="dot ${dot}"></i>${lbl} · ${r.min} Min${e.p===0?'<span class="pill" style="background:var(--sea-bg);color:var(--sea);border-color:var(--sea)">Reste, nichts einkaufen</span>':`<span class="pill">${r.p} g Protein</span>`}</span></span></button>
-        <span class="mini"><button onclick="port('${k}',-1)" aria-label="weniger">−</button><b>${e.p===0?"R":(e.p||2)}</b><button onclick="port('${k}',1)" aria-label="mehr">+</button></span>
-        <button class="btn btn-ghost btn-s" onclick="mut('plan/${k}',null)" aria-label="entfernen">${IKON.kreuz}</button></div>`;
-    }).join("")+(S.still&&bl2>1?`<div class="warnrow">Zwei stark blähende Gerichte an einem Tag – in der Stillzeit gern auf zwei Tage verteilen.</div>`:""):""}
+    ${offen?zeile(eintraege[0])+restZeile+zeile(eintraege[1])
+      +(prot?`<div class="slot-fuss">${prot} g Protein pro Person${!ziel?"":prot<ziel?` · ${ziel-prot} g unter eurem Ziel`:" · Ziel erreicht"}</div>`:"")
+      +(S.still&&bl2>1?`<div class="warnrow">Zwei stark blähende Gerichte an einem Tag – in der Stillzeit gern auf zwei Tage verteilen.</div>`:""):""}
   </div>`;
 }
 /* Hinweise, aus denen sich etwas tun lässt. Alles Übrige steht unter „Weiteres“ –
@@ -3472,7 +3749,7 @@ function wochenHinweise(){
   const offen=khOffen(planWoche);
   const {belegt}=planStat();
   const raus=[];
-  if(schnitt&&schnitt<PROTEINZIEL) raus.push({warn:true,t:`Ø ${schnitt} g Protein am Tag – Ziel sind ${PROTEINZIEL} g.`});
+  if(schnitt&&schnitt<proteinZiel()) raus.push({warn:true,t:`Ø ${schnitt} g Protein am Tag – Ziel sind ${proteinZiel()} g.`});
   if(belegt&&offen.length) raus.push({t:`Noch keine Beilage aus: ${offen.map(k=>KH[k]).join(", ")}.`});
   if(wocheHatAngebote(planWoche)){
     const bio=bioAngebote(planWoche).length;
@@ -3481,10 +3758,17 @@ function wochenHinweise(){
   }
   return raus;
 }
+/* Ein Chip je Regel: grün erfüllt, bernstein offen. Ein Tipp führt zu den Regeln. */
+function regelChips(w){
+  const l=regelnPruefen(w).filter(x=>x.regel.typ!=="nie"||!x.ok);
+  if(!l.length) return "";
+  return `<div class="regelchips">${l.map(x=>`<button class="regelchip${x.ok?" ok":""}" onclick="mehrOeffnen('regeln')">
+    <i aria-hidden="true">${x.ok?IKON.haken:"!"}</i>${esc(x.text)}</button>`).join("")}</div>`;
+}
 function vWoche(){
   const {z,belegt}=planStat();
   const schnitt=proteinSchnitt(planWoche);
-  const knapp=schnitt&&schnitt<PROTEINZIEL;
+  const knapp=schnitt&&schnitt<proteinZiel();
   const ex=extraListe(planWoche);
   const hinweise=wochenHinweise();
   const wahl=`<div class="toggle" style="width:100%">
@@ -3497,7 +3781,8 @@ function vWoche(){
       <span class="note">${kwPlus(planWoche)}</span></div>
     <div class="progress"><i style="width:${belegt/14*100}%"></i></div>
     ${meta?`<p class="note" style="margin-top:8px">${meta}</p>`:""}
-    ${knapp?`<p class="note" style="color:var(--sun);margin-top:8px">Ø ${schnitt} g Protein am Tag – Ziel sind ${PROTEINZIEL} g.
+    ${belegt?regelChips(planWoche):""}
+    ${knapp?`<p class="note" style="color:var(--sun);margin-top:8px">Ø ${schnitt} g Protein am Tag – Ziel sind ${proteinZiel()} g.
       <button class="btn btn-s" style="margin-left:6px" onclick="proteinSnack()">Snack ergänzen</button></p>`:""}
     <div class="row-btns" style="margin-top:12px;border-top:0.5px solid var(--line);padding-top:12px">
       <button class="btn btn-s${belegt?"":" btn-primary"}" onclick="autoWoche()">Woche vorschlagen</button>
@@ -3557,7 +3842,7 @@ function wocheMehrKoerper(){
    gesetzte Felder mit sich und überschreibt sie beim Zurückschreiben. */
 function leereWoche(){ slots().forEach(k=>mut("plan/"+k,null,false)); render(); }
 /* 0 Portionen heißt: wird von Resten gegessen und taucht nicht auf der Einkaufsliste auf */
-function port(k,d){const e=S.plan[k];if(!e)return;mut("plan/"+k,{...e,p:Math.max(0,(e.p===0?0:(e.p||2))+d)});}
+function port(k,d){const e=S.plan[k];if(!e)return;mut("plan/"+k,{...e,p:Math.max(0,(e.p===0?0:(e.p||portionVorgabe(slotMahl(k))))+d)});}
 /* Bis Version 3.1 wanderten beim Abschließen alle 21 Gerichte in den Verlauf –
    auch die Tage, an denen es dann doch Pizza gab. Der Verlauf steuert aber die
    Bewertung („kürzlich gekocht": −2) und die Liste „Zuletzt gekocht". Damit
@@ -3598,6 +3883,12 @@ function wocheAbschliessenJetzt(){
      mit sich, die es selbst noch nicht kennt, und überschreibt sie. */
   const w=kwPlus(planWoche);
   let n=0;
+  /* Der Sonntag kocht für den Montag mit – damit die Reste nicht mit dem Plan
+     verschwinden, merkt sich die Woche ihr letztes Hauptgericht. */
+  if(planWoche===0){
+    const so=S.plan["w0-6-a"];
+    mut("plan/wv-6-a",so&&!so.aus&&R(so.r)?{r:so.r,p:so.p}:null,false);
+  }
   slots().forEach((k,i)=>{
     const e=S.plan[k]; if(!e) return;
     if(!abschlussAus[k]){ mut("verlauf/"+(Date.now()+i),{r:e.r,kw:w},false); n++; }
@@ -3672,7 +3963,7 @@ function waehle(k,mk){
     return pool.map(r=>{const [lbl,tag,,kk]=KIND[r.k];
       return `<div class="rec ${kk}" onclick="setSlot('${k}','${r.id}')"><div class="rec-b">
         <div class="rec-t">${esc(r.n)}</div>
-        <div class="rec-m">${r.min} MIN${benutzt.has(r.id)?" · SCHON GEPLANT":""}</div>
+        <div class="rec-m">${aktivMin(r)} MIN${benutzt.has(r.id)?" · SCHON GEPLANT":""}</div>
         <div class="rec-tags"><span class="tag ${tag}">${lbl}</span><span class="pill">${r.p} g Protein</span></div>
       </div><span class="add-b">+</span></div>`;}).join("");
   };
@@ -3687,7 +3978,7 @@ function waehle(k,mk){
     <button class="btn btn-wide btn-ghost" style="margin-top:10px" onclick="closeSheet()">Abbrechen</button>`);
 }
 function setSlot(k,rid){
-  mut("plan/"+k,{r:rid,p:S.portionStd||2});
+  mut("plan/"+k,{r:rid,p:portionVorgabe(slotMahl(k))});
   /* Schnellgerichte gehören nicht in die Sammlung – sonst stünden sie doch wieder
      unter „Aus eurer Liste". */
   if(!S.sammlung[rid]&&!istSchnell(R(rid))) mut("sammlung/"+rid,Date.now(),false);
@@ -3773,136 +4064,253 @@ function schnellAufnehmen(id){
 }
 
 /* Wochenvorschlag: genau 1× Fisch, 1× Fleisch, Rest vegetarisch */
-function autoWoche(){
+/* ============ Essensregeln ============
+   Bis 4.1 waren die Regeln fest eingebaut („1× Fisch, 1× Fleisch“). Jetzt pflegt
+   ihr sie selbst unter Mehr → Essensregeln, und der Wochenvorschlag richtet sich
+   danach. Gezählt wird je gekochtem Gericht: Lachs, der an zwei Tagen gegessen
+   wird, ist trotzdem einmal Lachs. Ein Höchstwert von 0 heißt „ohne Grenze“. */
+const REGEL_TYP={
+  zutat:{n:"Zutat pro Woche",wert:"Suchwörter, mit Komma getrennt",zahl:true},
+  naehrstoff:{n:"Nährstoff pro Woche",wert:"Nährstoff",zahl:true},
+  art:{n:"Fisch, Fleisch oder Vegetarisch pro Woche",wert:"Art",zahl:true},
+  nie:{n:"Nie verwenden",wert:"Suchwörter, mit Komma getrennt"},
+  protein:{n:"Protein pro Person und Tag",einheit:"g"},
+  vielfalt:{n:"Verschiedene Gemüse- und Obstsorten pro Woche",einheit:"Sorten"}
+};
+const REGELN_STD={
+  r_lachs:{n:"Lachs",typ:"zutat",wert:"lachs",min:1,max:1,an:true,pos:1},
+  r_haehnchen:{n:"Hähnchen",typ:"zutat",wert:"hähnchen, huhn, chicken",min:1,max:1,an:true,pos:2},
+  r_fisch:{n:"Fisch",typ:"art",wert:"fisch",min:0,max:1,an:true,pos:3},
+  r_fleisch:{n:"Fleisch",typ:"art",wert:"fleisch",min:0,max:1,an:true,pos:4},
+  r_omega3:{n:"Omega-3",typ:"naehrstoff",wert:"omega3",min:2,max:0,an:true,pos:5},
+  r_protein:{n:"Protein",typ:"protein",min:70,an:true,pos:6},
+  r_vielfalt:{n:"Vielfalt",typ:"vielfalt",min:15,an:true,pos:7},
+  r_schwein:{n:"Kein Schweinefleisch",typ:"nie",wert:"schwein, speck, schinken, salami, chorizo, kasseler, bacon",an:true,pos:8}
+};
+/* Ganz ohne Regeleinträge (frisches Gerät vor dem ersten Start, alte Daten) gelten
+   die mitgelieferten – sonst plante die App ohne jede Vorgabe */
+const regeln=()=>Object.entries(S.regeln&&Object.keys(S.regeln).length?S.regeln:REGELN_STD).filter(([,r])=>r&&!r.weg&&REGEL_TYP[r.typ])
+  .map(([id,r])=>({...r,id})).sort((a,b)=>(a.pos||0)-(b.pos||0));
+const regelnAn=()=>regeln().filter(r=>r.an!==false);
+const regelWoerter=r=>String(r.wert||"").toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+const REGEL_ZAEHLT=["zutat","naehrstoff","art"];
+function regelTrifft(regel,r){
+  if(!r) return false;
+  if(regel.typ==="zutat"||regel.typ==="nie"){
+    const text=(r.n+" "+(r.z||[]).map(z=>z[0]).join(" ")).toLowerCase();
+    return regelWoerter(regel).some(w=>text.includes(w));
+  }
+  if(regel.typ==="naehrstoff") return (r.nut||[]).includes(regel.wert);
+  if(regel.typ==="art") return r.k===regel.wert;
+  return false;
+}
+const proteinZiel=()=>{const r=regelnAn().find(x=>x.typ==="protein");return r?(+r.min||0):0;};
+const verboten=r=>regelnAn().some(x=>x.typ==="nie"&&regelTrifft(x,r));
+/* Jedes gekochte Gericht der Woche einmal. Frühstück zählt mit – Lachs auf dem
+   Brot ist auch Lachs. Restetage und Auswärts kochen nichts. */
+function wochenGerichte(w,plan=S.plan){
+  const l=[];
+  for(let d=0;d<7;d++) for(const mk of PLAN_MAHL){
+    const k="w"+w+"-"+d+"-"+mk, e=plan[k], r=e&&!e.aus&&e.p!==0&&R(e.r);
+    if(r) l.push({k,r,mk,d});
+  }
+  return l;
+}
+/* Die Sorten an Gemüse und Obst, die ein Rezept mitbringt */
+function sortenVon(r){
+  if(!r) return [];
+  const s=new Set();
+  (r.z||[]).forEach(([n])=>{const lm=lmFinden(n); if(lm&&LM_VIELFALT.includes(lm.g)) s.add(lm.sorte);});
+  return [...s];
+}
+function wochenSorten(w,plan=S.plan){
+  const s=new Set();
+  wochenGerichte(w,plan).forEach(x=>sortenVon(x.r).forEach(v=>s.add(v)));
+  return s;
+}
+const regelZaehlen=(regel,w,plan=S.plan)=>wochenGerichte(w,plan).filter(x=>regelTrifft(regel,x.r)).length;
+/* Stand jeder Regel für eine Woche – für die Anzeige und die Tests */
+function regelnPruefen(w=planWoche,plan=S.plan){
+  return regelnAn().map(regel=>{
+    let ist=0, ok=true, text="";
+    if(regel.typ==="protein"){
+      ist=proteinSchnitt(w,plan); ok=!ist||ist>=(+regel.min||0);
+      text=`Ø ${ist} von ${regel.min} g Protein`;
+    }else if(regel.typ==="vielfalt"){
+      ist=wochenSorten(w,plan).size; ok=ist>=(+regel.min||0);
+      text=`${ist} von ${regel.min} Sorten Gemüse & Obst`;
+    }else if(regel.typ==="nie"){
+      ist=regelZaehlen(regel,w,plan); ok=!ist;
+      text=ok?regel.n:`${regel.n}: ${ist}× verletzt`;
+    }else{
+      ist=regelZaehlen(regel,w,plan);
+      const min=+regel.min||0, max=+regel.max||0;
+      ok=ist>=min&&(!max||ist<=max);
+      text=`${regel.n} ${ist}${min?" von "+min:max?" von höchstens "+max:""}`;
+    }
+    return {regel,ist,ok,text};
+  });
+}
 
+/* ============ Wochenvorschlag ============
+   Ablauf: Was eingetragen ist, bleibt. Dann bekommen die Regeln mit Mindestzahl
+   ihre Gerichte (Lachs, Hähnchen, Omega-3), danach werden die übrigen
+   Hauptgerichte und die Frühstücke gefüllt – nie über einen Höchstwert hinaus,
+   nie mit etwas Verbotenem. Zum Schluss werden Tage unter dem Proteinziel
+   aufgebessert. wocheVorschlagen() rechnet nur, autoWoche() schreibt.
+   opt.bonus(r,mk) gibt zusätzliche Punkte – dafür ist der Planungs-Assistent da
+   (was im Kühlschrank liegt, worauf ihr Lust habt). */
+function wocheVorschlagen(opt={}){
+  const w=opt.woche!==undefined?opt.woche:planWoche;
   const m=monat();
   const kürzlich=new Set(Object.values(S.verlauf||{}).slice(-25).map(v=>v.r));
   const sam=r=>S.sammlung[r.id];
-  const passt=(r,mk)=>istTagesgericht(r)&&passtZuMahlzeit(r,mk);
-  const poolVoll=mk=>RZ().filter(r=>passt(r,mk));
+  const poolCache={};
+  const poolVoll=mk=>poolCache[mk]||(poolCache[mk]=RZ().filter(r=>istTagesgericht(r)&&passtZuMahlzeit(r,mk)&&!verboten(r)));
   /* Bevorzugt eure Sammlung. Sieben Plätze je Mahlzeit wollen aber gefüllt werden –
      reicht die Sammlung dafür nicht, wird aus dem Gesamtbestand aufgefüllt. */
-  const pool=mk=>{const p=RZ().filter(r=>passt(r,mk)&&sam(r));return p.length>=7?p:poolVoll(mk);};
+  const pool=mk=>{const p=poolVoll(mk).filter(sam);return p.length>=7?p:poolVoll(mk);};
+  const eigene=new Set(slots(w));
+  const andereWochen=new Set(Object.entries(S.plan||{}).filter(([k])=>!eigene.has(k)&&k[1]!=="v").map(([,e])=>e&&e.r));
+  /* Der Plan als Ganzes, damit die Reste über die Wochengrenze hinweg stimmen.
+     Was von Hand eingetragen ist, bleibt fest – auch beim Protein-Auffüllen. */
+  const plan={...S.plan}, fest=new Set();
+  slots(w).forEach(k=>{ const e=S.plan[k]; if(e&&(R(e.r)||e.aus)) fest.add(k); else delete plan[k]; });
+  const benutzt=new Set(slots(w).map(k=>plan[k]&&plan[k].r).filter(Boolean));
   const khZahl={};
-  /* Was in den anderen geplanten Wochen schon steht, wird abgewertet */
-  const eigene=new Set(slots());
-  const andereWochen=new Set(Object.entries(S.plan||{}).filter(([k])=>!eigene.has(k)).map(([,e])=>e&&e.r));
-  const punkte=r=>(r.m.includes(m)?3:0)
+  slots(w).forEach(k=>{const r=plan[k]&&R(plan[k].r);if(r&&slotMahl(k)==="a"){const b=khVon(r);khZahl[b]=(khZahl[b]||0)+1;}});
+  const sorten=wochenSorten(w,plan);
+  const neueSorten=r=>sortenVon(r).filter(s=>!sorten.has(s)).length;
+  const angebot={};
+  const imAng=r=>angebot[r.id]!==undefined?angebot[r.id]:(angebot[r.id]=imAngebot(r,w).length>0);
+  const punkte=(r,mk)=>(r.m.includes(m)?1.5:0)
+    +saisonPunkte(r,m)                                  /* Gemüse und Obst der Saison */
     +(andereWochen.has(r.id)?-2.5:0)
     +(kürzlich.has(r.id)?-2:0)
     +(S.still&&r.bl===2?-2:S.still&&r.bl===1?-0.5:0)
-    +(imAngebot(r).length?4:0)                    /* was gerade im Prospekt steht */
-    -1.8*(khZahl[khVon(r)]||0)                    /* je öfter eine Beilage schon vorkommt, desto unattraktiver */
+    +(imAng(r)?4:0)                                      /* was gerade im Prospekt steht */
+    -(mk==="a"?1.8*(khZahl[khVon(r)]||0):0)             /* Beilagen streuen */
+    +Math.min(4,0.9*neueSorten(r))                      /* Gemüse und Obst, das die Woche noch nicht hat */
+    +(opt.bonus?(+opt.bonus(r,mk)||0):0)
     +Math.random()*2;
-  /* Bereits Eingetragenes bleibt stehen – vorgeschlagen wird nur für freie Felder.
-     Was von Hand geplant wurde, merken wir uns: auch das Protein-Auffüllen darf
-     es später nicht austauschen, sonst verschwindet ein bewusst gesetztes Gericht. */
-  const plan={}, festeFelder=new Set();
-  slots().forEach(k=>{ if(S.plan[k]&&(R(S.plan[k].r)||S.plan[k].aus)){ plan[k]=S.plan[k]; festeFelder.add(k); } });
-  const benutzt=new Set(Object.values(plan).map(e=>e.r));
-  const blTag=[0,0,0,0,0,0,0];
-  slots().forEach(k=>{const e=plan[k];const r=e&&R(e.r);if(r&&r.bl===2)blTag[slotTag(k)]++;});
-  Object.values(plan).forEach(e=>{const r=R(e.r);if(r){const b=khVon(r);khZahl[b]=(khZahl[b]||0)+1;}});
-  const schonFisch=Object.values(plan).filter(e=>(R(e.r)||{}).k==="fisch").length;
-  const schonFleisch=Object.values(plan).filter(e=>(R(e.r)||{}).k==="fleisch").length;
-  const nimm=(k,mk,arten)=>{
+  /* Höchstwerte: ein Gericht passt nur, wenn danach keine Regel überzogen ist */
+  const maxRegeln=regelnAn().filter(x=>REGEL_ZAEHLT.includes(x.typ)&&+x.max>0);
+  const maxOk=r=>maxRegeln.every(x=>!regelTrifft(x,r)||regelZaehlen(x,w,plan)+1<=+x.max);
+  /* Stillzeit: nie zwei stark blähende Gerichte am selben Tag – der Rest vom
+     Vortag isst mit */
+  const blTag=d=>{let n=0;PLAN_MAHL.forEach(mk=>{const e=plan["w"+w+"-"+d+"-"+mk];const r=e&&R(e.r);if(r&&r.bl===2)n++;});
+    const rest=restVon(w,d,plan);if(rest&&rest.r.bl===2)n++;return n;};
+  const stillOk=(r,k)=>{
+    if(!S.still||r.bl!==2) return true;
     const d=slotTag(k);
-    const eigen=pool(mk).filter(r=>arten.includes(r.k));
-    const alle=poolVoll(mk).filter(r=>arten.includes(r.k));
-    const ok=r=>!S.still||!(r.bl===2&&blTag[d]>=1);
-    /* Stufen: erst etwas Neues aus eurer Sammlung, dann etwas Neues aus dem
-       Gesamtbestand – ein unbekanntes Gericht ist besser als dasselbe zweimal in
-       einer Woche. Und erst wenn gar nichts übrig ist, lieber eine Wiederholung
-       als ein Verstoß gegen die Stillzeit-Regel. */
-    let c=eigen.filter(r=>!benutzt.has(r.id)&&ok(r));
-    if(!c.length)c=alle.filter(r=>!benutzt.has(r.id)&&ok(r));
-    if(!c.length)c=alle.filter(ok);
-    if(!c.length)c=alle.filter(r=>!benutzt.has(r.id));
-    if(!c.length)c=alle;
-    if(!c.length)return;
-    const r=c.sort((a,b)=>punkte(b)-punkte(a))[0];
-    plan[k]={r:r.id,p:S.portionStd||2};benutzt.add(r.id);if(r.bl===2)blTag[d]++;
-    const b=khVon(r); khZahl[b]=(khZahl[b]||0)+1;
+    if(blTag(d)>=1) return false;
+    return slotMahl(k)!=="a"||d===6||blTag(d+1)<1;     /* der Rest landet morgen */
   };
-  const warm=[];for(let d=0;d<7;d++){warm.push("w"+planWoche+"-"+d+"-m");warm.push("w"+planWoche+"-"+d+"-a");}
-  const freieWarm=warm.filter(k=>!plan[k]);
+  const setzen=(k,r)=>{
+    plan[k]={r:r.id,p:portionVorgabe(slotMahl(k))};
+    benutzt.add(r.id);
+    sortenVon(r).forEach(s=>sorten.add(s));
+    if(slotMahl(k)==="a"){const b=khVon(r);khZahl[b]=(khZahl[b]||0)+1;}
+  };
+  /* Stufen: erst etwas Neues aus eurer Sammlung, dann aus dem Gesamtbestand –
+     ein unbekanntes Gericht ist besser als dasselbe zweimal in einer Woche. Erst
+     wenn gar nichts übrig ist, lieber eine Wiederholung als ein Regelverstoß. */
+  const waehlen=(k,filter=()=>true)=>{
+    const mk=slotMahl(k);
+    const basis=r=>filter(r)&&maxOk(r)&&stillOk(r,k);
+    let c=pool(mk).filter(r=>!benutzt.has(r.id)&&basis(r));
+    if(!c.length) c=poolVoll(mk).filter(r=>!benutzt.has(r.id)&&basis(r));
+    if(!c.length) c=poolVoll(mk).filter(basis);
+    if(!c.length) return null;
+    const r=c.map(r=>[r,punkte(r,mk)]).sort((a,b)=>b[1]-a[1])[0][0];
+    setzen(k,r); return r;
+  };
+  const frei=mk=>slots(w).filter(k=>slotMahl(k)===mk&&!plan[k]);
   const zufaellig=a=>a[Math.floor(Math.random()*a.length)];
-  if(schonFisch<1&&freieWarm.length){ const k=zufaellig(freieWarm); nimm(k,slotMahl(k),["fisch"]); }
-  const freieWarm2=warm.filter(k=>!plan[k]);
-  if(schonFleisch<1&&freieWarm2.length){ const k=zufaellig(freieWarm2); nimm(k,slotMahl(k),["fleisch"]); }
-  slots().forEach(k=>{if(plan[k])return;nimm(k,slotMahl(k),["veg"]);});
-  /* Immer mindestens ein Gericht, das ihr noch nie gekocht habt */
+  /* Trägt dieses Feld eine Mindestregel, die ohne es nicht mehr erfüllt wäre? */
+  const mindestNoetig=k=>{
+    const r=plan[k]&&R(plan[k].r); if(!r) return false;
+    return regelnAn().some(x=>REGEL_ZAEHLT.includes(x.typ)&&+x.min>0&&regelTrifft(x,r)
+      &&regelZaehlen(x,w,plan)<=+x.min);
+  };
+  /* 1. Regeln mit Mindestzahl. Erst das Hauptgericht; ein Nährstoff darf auch
+     übers Frühstück kommen (Leinsamen im Porridge sind auch Omega-3). */
+  regelnAn().filter(x=>REGEL_ZAEHLT.includes(x.typ)&&+x.min>0).forEach(regel=>{
+    for(let i=0;i<7&&regelZaehlen(regel,w,plan)<+regel.min;i++){
+      const kandidaten=frei("a").concat(regel.typ==="naehrstoff"?frei("f"):[]);
+      const passend=kandidaten.filter(k=>poolVoll(slotMahl(k)).some(r=>regelTrifft(regel,r)&&maxOk(r)&&stillOk(r,k)));
+      const haupt=passend.filter(k=>slotMahl(k)==="a");
+      const k=zufaellig(haupt.length?haupt:passend);
+      if(!k||!waehlen(k,r=>regelTrifft(regel,r))) break;
+    }
+  });
+  /* 2. Die übrigen Hauptgerichte, dann die Frühstücke */
+  frei("a").forEach(k=>waehlen(k));
+  frei("f").forEach(k=>waehlen(k));
+  /* 3. Immer mindestens ein Hauptgericht, das ihr noch nie gekocht habt */
   const gekocht=new Set(Object.values(S.verlauf||{}).map(v=>v.r));
-  if(Object.values(plan).every(e=>gekocht.has(e.r))){
-    const frei=warm.filter(k=>plan[k]&&R(plan[k].r)&&R(plan[k].r).k==="veg");
-    const ziel=frei[Math.floor(Math.random()*frei.length)];
+  const neuA=slots(w).filter(k=>slotMahl(k)==="a"&&plan[k]&&!fest.has(k));
+  if(gekocht.size&&neuA.length&&neuA.every(k=>gekocht.has(plan[k].r))){
+    const ziel=zufaellig(neuA.filter(k=>!mindestNoetig(k)));
     if(ziel){
-      const kand=pool(slotMahl(ziel)).filter(r=>r.k==="veg"&&!gekocht.has(r.id)&&!benutzt.has(r.id));
-      if(kand.length)plan[ziel]={r:kand.sort((a,b)=>punkte(b)-punkte(a))[0].id,p:S.portionStd||2};
+      const alt=plan[ziel]; delete plan[ziel]; benutzt.delete(alt.r);
+      if(!waehlen(ziel,r=>!gekocht.has(r.id))){ plan[ziel]=alt; benutzt.add(alt.r); }
     }
   }
-  proteinAuffuellen(plan,pool,punkte,benutzt,andereWochen,festeFelder,blTag);
-  /* Nur die tatsächlich neu vorgeschlagenen Felder einzeln schreiben – von
-     Hand gesetzte (festeFelder) bleiben unangetastet, und ein Gerät mit
-     veraltetem Stand kann so weder andere Wochen noch anderswo gerade erst
-     gesetzte Felder mit einem Massen-Schreiben überschreiben. */
-  slots().forEach(k=>{ if(!festeFelder.has(k)) mut("plan/"+k,plan[k]||null,false); });
-  render();
-}
-
-/* ============ Rezepte ============ */
-/* Ziel sind rund 80 g Protein je Person und Tag. Tage darunter bekommen
-   ihr schwächstes Gericht gegen ein kräftigeres getauscht. */
-const PROTEINZIEL=80;
-/* Unter dieser Schwelle wird umgeplant. Näher an die 80 heranzuoptimieren würde
-   jede Woche zu denselben proteinreichsten Gerichten führen – die Vielfalt wiegt schwerer,
-   die Lücke schließt ein Snack. */
-const PROTEIN_MINDEST=70;
-function proteinAuffuellen(plan,pool,punkte,benutzt,andereWochen,festeFelder,blTag){
-  const fest=festeFelder||new Set();
-  const bl=blTag||[0,0,0,0,0,0,0];
-  for(let d=0;d<7;d++){
-    for(let runde=0;runde<4;runde++){
-      const felder=["m","a"].map(mk=>"w"+planWoche+"-"+d+"-"+mk).filter(k=>plan[k]);
-      if(!felder.length) break;
-      const summe=felder.reduce((s,k)=>s+((R(plan[k].r)||{p:0}).p||0),0);
-      if(summe>=PROTEIN_MINDEST) break;
-      /* Fisch- und Fleischtage bleiben unangetastet, damit die Wochenregel hält.
-         Von Hand gesetzte Felder ebenfalls – die sind eine Entscheidung, kein Vorschlag. */
-      const tauschbar=felder.filter(k=>!fest.has(k)&&(R(plan[k].r)||{}).k==="veg")
+  /* 4. Protein: Tage unter dem Ziel bekommen ihr schwächstes Gericht gegen ein
+     kräftigeres getauscht – Frühstück oder Hauptgericht, und wegen der Reste
+     auch das Hauptgericht vom Vortag. Getauscht wird nur Vorgeschlagenes und
+     nichts, was eine Mindestregel trägt. Nicht das proteinreichste nehmen,
+     sondern eines der besseren – sonst sieht jede Woche gleich aus. */
+  const ziel=proteinZiel();
+  if(ziel) for(let d=0;d<7;d++){
+    for(let runde=0;runde<3&&proteinTag(w,d,plan)<ziel;runde++){
+      const felder=["w"+w+"-"+d+"-f","w"+w+"-"+d+"-a"].concat(d>0?["w"+w+"-"+(d-1)+"-a"]:[])
+        .filter(k=>plan[k]&&!fest.has(k)&&!mindestNoetig(k))
         .sort((a,b)=>((R(plan[a].r)||{p:0}).p)-((R(plan[b].r)||{p:0}).p));
       let getauscht=false;
-      for(const feld of tauschbar){
-        const alt=R(plan[feld].r); if(!alt) continue;
-        /* Auch beim Auffüllen gilt die Stillzeit-Regel: nie ein zweites stark
-           blähendes Gericht an denselben Tag holen. */
-        const starkFrei=r=>!S.still||r.bl!==2||(bl[d]-(alt.bl===2?1:0))<1;
-        const frei=pool(slotMahl(feld)).filter(r=>r.k==="veg"&&!benutzt.has(r.id)&&r.p>alt.p&&starkFrei(r));
-        /* Erst Gerichte, die in keiner anderen geplanten Woche stehen */
-        const eigen=frei.filter(r=>!andereWochen||!andereWochen.has(r.id));
-        const wahl=eigen.length?eigen:frei;
-        /* Nicht das absolut proteinreichste nehmen, sondern eines der besseren –
-           sonst sehen alle Wochen gleich aus */
-        /* Grob nach Protein gruppieren, innerhalb der Gruppe zählt der übliche Punktestand –
-   so bleiben Angebote und Saison auch beim Auffüllen wirksam */
-        const besser=wahl.sort((x,y)=>(Math.round(y.p/5)-Math.round(x.p/5))||(punkte(y)-punkte(x)))[Math.floor(Math.random()*Math.min(2,wahl.length))];
-        if(!besser) continue;
-        benutzt.delete(alt.id); benutzt.add(besser.id);
-        if(alt.bl===2) bl[d]--;
-        if(besser.bl===2) bl[d]++;
-        plan[feld]={r:besser.id,p:plan[feld].p};   /* eingestellte Portionen bleiben erhalten */
+      for(const k of felder){
+        const alt=R(plan[k].r); if(!alt) continue;
+        const mk=slotMahl(k);
+        const altEintrag=plan[k]; delete plan[k];
+        const c=poolVoll(mk).filter(r=>r.p>alt.p+3&&!benutzt.has(r.id)&&maxOk(r)&&stillOk(r,k));
+        const eigen=c.filter(r=>!andereWochen.has(r.id));
+        const wahl=(eigen.length?eigen:c).map(r=>[r,punkte(r,mk)])
+          .sort((x,y)=>(Math.round(y[0].p/5)-Math.round(x[0].p/5))||(y[1]-x[1])).map(x=>x[0]);
+        const besser=wahl[Math.floor(Math.random()*Math.min(2,wahl.length))];
+        if(!besser){ plan[k]=altEintrag; continue; }
+        benutzt.delete(alt.id);
+        setzen(k,besser); plan[k].p=altEintrag.p;      /* eingestellte Portionen bleiben */
         getauscht=true; break;
       }
       if(!getauscht) break;
     }
   }
+  const neu=slots(w).filter(k=>!fest.has(k));
+  return {plan,neu,woche:w};
 }
-/* Protein je Tag, für den Hinweis im Wochenplan */
-function proteinTag(w,d){
-  return ["m","a"].reduce((s,mk)=>{const e=S.plan["w"+w+"-"+d+"-"+mk];const r=e&&R(e.r);return s+(r?r.p:0);},0);
+function autoWoche(opt){
+  const {plan,neu}=wocheVorschlagen(opt);
+  /* Nur die neu vorgeschlagenen Felder einzeln schreiben – von Hand gesetzte
+     bleiben unangetastet, und ein Gerät mit veraltetem Stand kann so weder
+     andere Wochen noch anderswo gerade erst gesetzte Felder überschreiben. */
+  neu.forEach(k=>mut("plan/"+k,plan[k]||null,false));
+  render();
 }
-function proteinSchnitt(w){
-  const tage=[...Array(7)].map((_,d)=>proteinTag(w,d)).filter(x=>x>0);
+
+/* ============ Rezepte ============ */
+/* Protein je Person und Tag: Frühstück, der Rest vom Vortag und das Hauptgericht.
+   Wer weniger Portionen kocht, als Leute am Tisch sitzen, isst anteilig. */
+function proteinTag(w,d,plan=S.plan){
+  const pers=personen();
+  const anteil=e=>e&&!e.aus&&e.p!==0?Math.min(1,(e.p||pers)/pers):0;
+  let g=0;
+  PLAN_MAHL.forEach(mk=>{const e=plan["w"+w+"-"+d+"-"+mk];const r=e&&R(e.r);if(r)g+=r.p*anteil(e);});
+  const rest=restVon(w,d,plan); if(rest) g+=rest.r.p*Math.min(1,rest.port/pers);
+  return Math.round(g);
+}
+function proteinSchnitt(w,plan=S.plan){
+  const tage=[...Array(7)].map((_,d)=>proteinTag(w,d,plan)).filter(x=>x>0);
   return tage.length?Math.round(tage.reduce((a,b)=>a+b,0)/tage.length):0;
 }
 /* Den proteinreichsten Snack als Zusatz einplanen */
@@ -3922,7 +4330,7 @@ function proteinSnack(){
 function snackBlatt(){
   const snacks=RZ().filter(r=>typVon(r)==="snack").sort((a,b)=>b.p-a.p);
   const s=snacks.find(r=>r.id===snackWahl.id)||snacks[0];
-  const luecke=Math.max(0,PROTEINZIEL-proteinSchnitt(planWoche));
+  const luecke=Math.max(0,proteinZiel()-proteinSchnitt(planWoche));
   openSheet(`<div class="grab"></div><h2 style="font-size:20px">Protein-Snack ergänzen</h2>
     <p class="note" style="margin:8px 0 12px">${luecke?`Aktuell fehlen im Schnitt ${Math.round(luecke)} g pro Tag. `:""}Wähl den Snack und die Zahl der Portionen – sieben bedeutet einen für jeden Tag.</p>
     <label class="fl">Snack</label>
@@ -3998,7 +4406,7 @@ function kartenHtml(list,q,ohneArt){
     const schnell=istSchnell(r), gekocht=schnell?malGekocht(r.id):0;
     return `<div class="rec ${kk}"><div class="rec-b" onclick="detail('${r.id}')">
       <div class="rec-t">${esc(r.n)}${schnell?'<span class="pill" style="margin-left:7px">Schnell</span>':""}</div>
-      <div class="rec-m">${ohneArt?"":TYP[typVon(r)]+" · "}${r.min} Min${herTage?" · zuletzt vor "+herTage+" Tag"+(herTage===1?"":"en"):""}</div>
+      <div class="rec-m">${ohneArt?"":TYP[typVon(r)]+" · "}${aktivMin(r)} Min${herTage?" · zuletzt vor "+herTage+" Tag"+(herTage===1?"":"en"):""}</div>
       ${treffZutat?`<div class="rec-m" style="color:var(--herb)">mit ${esc(treffZutat[0])}</div>`:""}
       <div class="rec-tags"><span class="tag ${tag}">${lbl}</span><span class="pill">${r.p} g Protein</span>${
         schnell&&gekocht>=SCHNELL_SCHWELLE?`<button class="tag t-sun" style="border:0;cursor:pointer" onclick="event.stopPropagation();schnellAufnehmen('${r.id}')">${gekocht}× gekocht · als Rezept aufnehmen</button>`:""}</div>
@@ -4080,7 +4488,7 @@ function resteKueche(){
           ? `<div class="sect"><h2>${treffer.length} Gericht${treffer.length===1?"":"e"}</h2></div>`+treffer.map(({r,treffer:tr})=>`
               <div class="meal"><div class="meal-main" onclick="closeSheet();detail('${r.id}')">
                 <div class="meal-name">${esc(r.n)}</div>
-                <div class="meal-sub">${tr.length} von ${resteWahl.length} · ${r.min} Min · ${esc(tr.join(", "))}</div></div>
+                <div class="meal-sub">${tr.length} von ${resteWahl.length} · ${aktivMin(r)} Min · ${esc(tr.join(", "))}</div></div>
                 <button class="btn btn-s" onclick="closeSheet();einplanen('${r.id}')">Einplanen</button></div>`).join("")
           : `<p class="note">Damit findet sich kein Gericht. Nimm eine Zutat heraus oder such unter „Rezepte" direkt danach.</p>`)}
       <button class="btn btn-wide btn-ghost" style="margin-top:12px" onclick="closeSheet()">Schließen</button>`;
@@ -5062,13 +5470,12 @@ function vMehr(){
     <span class="zeile-n">${name}</span>
     <span class="zeile-w${warnung?" warn":""}">${wert}</span>
     <span class="zeile-p" aria-hidden="true">›</span></button>`;
-  return `<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-      <div><b style="font-size:15px">Stillzeit-Modus</b><p class="note" style="margin-top:3px">Markiert stark blähende Gerichte, warnt bei zwei davon am selben Tag und hebt Jod-Quellen hervor.</p></div>
-      <div class="toggle"><button aria-pressed="${!!S.still}" onclick="mut('still',true)">An</button><button aria-pressed="${!S.still}" onclick="mut('still',false)">Aus</button></div></div></div>
-
-    <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-      <div><b style="font-size:15px">Standardportionen</b><p class="note" style="margin-top:3px">Wird bei jedem neu eingeplanten Gericht voreingestellt.</p></div>
-      <div class="stepper"><button onclick="mut('portionStd',Math.max(1,(S.portionStd||2)-1))">−</button><b>${S.portionStd||2}</b><button onclick="mut('portionStd',Math.min(8,(S.portionStd||2)+1))">+</button></div></div></div>
+  return `<div class="sect" style="margin-top:0"><h2>Planen</h2></div>
+    <div class="zeilen">
+      ${zeile("Essensregeln",regelnAn().length+" aktiv"+(S.still?" · Stillzeit":""),"mehrOeffnen('regeln')")}
+      ${zeile("Portionen",(S.portionStd||2)+" Personen · "+(S.portionHaupt||4)+" vom Hauptgericht","mehrOeffnen('portionen')")}
+      ${zeile("Lebensmittel",lmUnbekannt().length?lmUnbekannt().length+" ohne Proteinwert":Object.keys(LM).length+" mit Proteinwert","mehrOeffnen('lebensmittel')",!!lmUnbekannt().length)}
+    </div>
 
     <div class="sect"><h2>Verwalten</h2></div>
     <div class="zeilen">
@@ -5102,7 +5509,160 @@ const blattKopf=(titel,unter)=>`<div class="grab"></div><h2 style="font-size:20p
   ${unter?`<p class="note" style="margin:6px 0 14px">${unter}</p>`:'<div style="height:10px"></div>'}`;
 const blattFuss=`<button class="btn btn-wide btn-ghost" style="margin-top:16px" onclick="mehrSchliessen()">Schließen</button>`;
 
+/* ---------- Essensregeln pflegen ---------- */
+let regelForm=null;
+function regelZeile(x){
+  const r=x.regel, t=REGEL_TYP[r.typ];
+  const was=r.typ==="protein"?`mindestens ${r.min} g pro Person und Tag`
+    :r.typ==="vielfalt"?`mindestens ${r.min} Sorten pro Woche`
+    :r.typ==="nie"?`nie: ${esc(r.wert||"")}`
+    :[+r.min?`mindestens ${r.min}×`:"",+r.max?`höchstens ${r.max}×`:""].filter(Boolean).join(", ")+" pro Woche"
+      +(r.typ==="zutat"?` · ${esc(r.wert||"")}`:r.typ==="naehrstoff"?` · ${esc(NUT[r.wert]||r.wert||"")}`:"");
+  return `<div class="regelzeile${r.an===false?" aus":""}">
+    <button class="regel-haupt" onclick="regelBearbeiten('${r.id}')">
+      <b>${esc(r.n)}</b><span class="note">${was}</span>
+      ${r.an!==false?`<span class="regelstand${x.ok?" ok":""}">${esc(x.text)} · ${kwPlus(planWoche)}</span>`:""}</button>
+    <div class="toggle"><button aria-pressed="${r.an!==false}" onclick="regelSchalten('${r.id}',true)">An</button><button aria-pressed="${r.an===false}" onclick="regelSchalten('${r.id}',false)">Aus</button></div>
+  </div>`;
+}
+function regelSchalten(id,an){
+  const r=S.regeln[id]; if(!r) return;
+  mut("regeln/"+id,{...r,an},false); mehrZeigen();
+}
+function regelBearbeiten(id){
+  const r=id&&S.regeln[id];
+  regelForm=r?{...r,id}:{id:null,n:"",typ:"zutat",wert:"",min:1,max:0,an:true};
+  regelFormZeigen(false);
+}
+function regelFormLesen(){
+  const g=i=>{const el=document.getElementById(i);return el?el.value:null;};
+  if(g("rgn")!==null) regelForm.n=g("rgn");
+  if(g("rgw")!==null) regelForm.wert=g("rgw");
+  if(g("rgmin")!==null) regelForm.min=Math.max(0,parseInt(g("rgmin"),10)||0);
+  if(g("rgmax")!==null) regelForm.max=Math.max(0,parseInt(g("rgmax"),10)||0);
+}
+function regelTypWaehlen(t){
+  regelFormLesen(); regelForm.typ=t;
+  if(t==="naehrstoff"&&!NUT[regelForm.wert]) regelForm.wert="omega3";
+  if(t==="art"&&!KIND[regelForm.wert]) regelForm.wert="fisch";
+  if(t==="protein"&&!regelForm.min) regelForm.min=70;
+  if(t==="vielfalt"&&!regelForm.min) regelForm.min=20;
+  regelFormZeigen(true);
+}
+function regelFormZeigen(behalten){
+  const f=regelForm, t=REGEL_TYP[f.typ];
+  const wertFeld=f.typ==="naehrstoff"
+      ?`<select id="rgw">${Object.entries(NUT).map(([k,v])=>`<option value="${k}"${f.wert===k?" selected":""}>${v}</option>`).join("")}</select>`
+    :f.typ==="art"
+      ?`<select id="rgw">${Object.entries(KIND).map(([k,v])=>`<option value="${k}"${f.wert===k?" selected":""}>${v[0]}</option>`).join("")}</select>`
+    :(f.typ==="zutat"||f.typ==="nie")
+      ?`<input type="text" id="rgw" value="${esc(f.wert||"")}" placeholder="z. B. lachs oder hähnchen, huhn">`:"";
+  openSheet(`<div class="grab"></div><h2 style="font-size:20px">${f.id?"Regel bearbeiten":"Neue Regel"}</h2>
+    <label class="fl" for="rgn">Name</label>
+    <input type="text" id="rgn" value="${esc(f.n||"")}" placeholder="z. B. Lachs">
+    <label class="fl">Art der Regel</label>
+    <div class="pickrow" style="flex-wrap:wrap">${Object.entries(REGEL_TYP).map(([k,v])=>
+      `<button aria-pressed="${f.typ===k}" onclick="regelTypWaehlen('${k}')">${v.n}</button>`).join("")}</div>
+    ${wertFeld?`<label class="fl" for="rgw">${t.wert}</label>${wertFeld}`:""}
+    ${f.typ==="zutat"?`<p class="note" style="margin-top:6px">Zählt jedes Gericht, in dessen Namen oder Zutaten eines der Wörter vorkommt.</p>`:""}
+    ${f.typ==="nie"?"":`<div style="display:flex;gap:10px">
+      <div style="flex:1"><label class="fl" for="rgmin">${t.einheit?"Mindestens ("+t.einheit+")":"Mindestens pro Woche"}</label>
+        <input type="text" inputmode="numeric" id="rgmin" value="${+f.min||0}"></div>
+      ${t.zahl?`<div style="flex:1"><label class="fl" for="rgmax">Höchstens <span class="leise">0 = egal</span></label>
+        <input type="text" inputmode="numeric" id="rgmax" value="${+f.max||0}"></div>`:""}</div>`}
+    <button class="btn btn-primary btn-wide" style="margin-top:16px" onclick="regelSpeichern()">Speichern</button>
+    ${f.id?`<button class="btn btn-wide" style="margin-top:6px;color:var(--gefahr)" onclick="regelLoeschen('${f.id}')">Regel löschen</button>`:""}
+    <button class="btn btn-wide btn-ghost" style="margin-top:6px" onclick="mehrOeffnen('regeln')">Zurück</button>`,behalten);
+}
+function regelSpeichern(){
+  regelFormLesen();
+  const f=regelForm;
+  if(!String(f.n||"").trim()){ meldung("Gib der Regel einen Namen."); return; }
+  if((f.typ==="zutat"||f.typ==="nie")&&!regelWoerter(f).length){ meldung("Trag mindestens ein Suchwort ein."); return; }
+  const id=f.id||neueId("r");
+  const alt=S.regeln[id]||{};
+  const pos=alt.pos||(Math.max(0,...regeln().map(r=>r.pos||0))+1);
+  const r={n:f.n.trim(),typ:f.typ,wert:f.wert||"",min:+f.min||0,max:REGEL_TYP[f.typ].zahl?(+f.max||0):0,an:f.an!==false,pos};
+  mut("regeln/"+id,r,false);
+  regelForm=null;
+  mehrOeffnen("regeln");
+}
+/* Gelöscht wird über „weg“ statt über einen Grabstein: Grabsteine verfallen
+   nach 60 Tagen, und dann käme eine gelöschte Standardregel zurück. */
+function regelLoeschen(id){
+  const r=S.regeln[id]; if(!r) return;
+  mut("regeln/"+id,{...r,weg:true,an:false},false);
+  regelForm=null;
+  mehrOeffnen("regeln");
+  meldung(`„${r.n}“ gelöscht`,"Rückgängig",()=>{ mut("regeln/"+id,{...r,weg:false},false); mehrZeigen(); });
+}
+
+/* ---------- Lebensmittel: Protein je 100 g ---------- */
+let lmSuche="";
+function lmZeile(key,n,p,g,info){
+  return `<div class="lmzeile">
+    <span class="lm-n"><b>${esc(n)}</b>${info?`<span class="note">${info}</span>`:""}</span>
+    <input type="text" inputmode="decimal" aria-label="Protein je 100 g für ${esc(n)}" value="${p===null?"":String(p).replace(".",",")}" placeholder="g" data-lm="${esc(key)}"
+      onchange="lmSpeichern(this.dataset.lm,this.value,'${g||""}','${esc(n).replace(/'/g,"")}')">
+    <span class="lm-e">g</span></div>`;
+}
+function lmSpeichern(key,wert,gruppe,name){
+  const p=parseFloat(String(wert).replace(",","."));
+  if(wert===""||isNaN(p)){ return; }
+  const alt=S.lebensmittel[key]||{};
+  const lm=LM[key];
+  mut("lebensmittel/"+key,{n:alt.n||name||key,p:Math.max(0,Math.min(100,p)),g:alt.g||gruppe||(lm?lm[1]:"sonst"),stk:alt.stk||(lm?lm[2]||0:0)},false);
+  mehrZeigen();
+}
+function lmSucheSetzen(v){
+  lmSuche=v; mehrZeigen();
+  const el=document.getElementById("lmsuche");
+  if(el){ el.focus(); try{ el.setSelectionRange(v.length,v.length); }catch(e){} }
+}
+
 const MEHR_BLATT={
+  regeln(){
+    const l=regelnPruefen(planWoche);
+    const an=new Map(l.map(x=>[x.regel.id,x]));
+    return blattKopf("Essensregeln",
+      "Danach richtet sich der Wochenvorschlag. Gezählt wird je gekochtem Gericht – Lachs, der an zwei Tagen gegessen wird, zählt einmal. Tipp auf eine Regel ändert sie.")
+      +`<div class="regelliste">${regeln().map(r=>regelZeile(an.get(r.id)||{regel:r,ok:true,text:""})).join("")}</div>
+      <button class="btn btn-wide" style="margin-top:12px" onclick="regelBearbeiten(null)">${IKON.plus} Regel hinzufügen</button>
+      <div class="sect"><h2>Stillzeit</h2></div>
+      <div class="regelzeile"><div class="regel-haupt"><b>Stillzeit-Modus</b><span class="note">Markiert stark blähende Gerichte, plant nie zwei davon an einem Tag (Reste vom Vortag zählen mit) und hebt Jod-Quellen hervor.</span></div>
+        <div class="toggle"><button aria-pressed="${!!S.still}" onclick="mut('still',true,false);mehrZeigen()">An</button><button aria-pressed="${!S.still}" onclick="mut('still',false,false);mehrZeigen()">Aus</button></div></div>`
+      +blattFuss;
+  },
+  portionen(){
+    const stepper=(feld,wert,min,max)=>`<div class="stepper"><button onclick="mut('${feld}',Math.max(${min},${wert}-1),false);mehrZeigen()">−</button><b>${wert}</b><button onclick="mut('${feld}',Math.min(${max},${wert}+1),false);mehrZeigen()">+</button></div>`;
+    const pers=S.portionStd||2, haupt=S.portionHaupt||4;
+    return blattKopf("Portionen","Was beim Einplanen voreingestellt wird. Jedes Gericht lässt sich im Plan einzeln anpassen.")
+      +`<div class="regelliste">
+        <div class="regelzeile"><div class="regel-haupt"><b>Personen</b><span class="note">So viele essen mit – fürs Frühstück und dafür, wie viel vom Hauptgericht übrig bleibt.</span></div>${stepper("portionStd",pers,1,8)}</div>
+        <div class="regelzeile"><div class="regel-haupt"><b>Hauptgericht</b><span class="note">${haupt>pers?`${pers} gleich, ${haupt-pers} am nächsten Tag als Reste.`:"Ohne Reste für den nächsten Tag."}</span></div>${stepper("portionHaupt",haupt,1,12)}</div>
+      </div>`
+      +blattFuss;
+  },
+  lebensmittel(){
+    const unb=lmUnbekannt();
+    const q=lmSchluessel(lmSuche);
+    const eig=S.lebensmittel||{};
+    const alle=[...new Set([...Object.keys(LM),...Object.keys(eig)])]
+      .filter(k=>!q||k.includes(q)).sort((a,b)=>a.localeCompare(b,"de"));
+    const wert=k=>eig[k]?eig[k].p:LM[k][0];
+    const name=k=>eig[k]&&eig[k].n?eig[k].n:k.charAt(0).toUpperCase()+k.slice(1);
+    const gruppe=k=>eig[k]?eig[k].g:LM[k][1];
+    return blattKopf("Lebensmittel",
+      "Gramm Protein je 100 g. Daraus rechnet die App das Protein jedes Rezepts. Ein eigener Wert gilt sofort für alle Rezepte.")
+      +(unb.length?`<div class="sect"><h2>Ohne Wert · ${unb.length}</h2></div>
+        <p class="note" style="margin-bottom:8px">Diese Zutaten kommen in euren Rezepten vor, die App kennt ihren Proteingehalt aber nicht. Bis ihr einen Wert eintragt, rechnet sie mit 1,5 g.</p>
+        <div class="card" style="padding:4px 0">${unb.map(x=>lmZeile(x.key,x.n,null,"",`in ${x.rz.length} Rezept${x.rz.length===1?"":"en"}`)).join("")}</div>`:"")
+      +`<div class="sect"><h2>Alle · ${alle.length}</h2></div>
+      <input type="search" id="lmsuche" placeholder="Suchen, z. B. Linsen" value="${esc(lmSuche)}" oninput="lmSucheSetzen(this.value)">
+      <div class="card" style="padding:4px 0;margin-top:8px">${alle.slice(0,q?80:400).map(k=>lmZeile(k,name(k),wert(k),gruppe(k),
+        (LM_GRUPPE[gruppe(k)]||"")+(eig[k]?" · eigener Wert":""))).join("")}</div>`
+      +blattFuss;
+  },
   /* Aufräumen lag bis 3.7 unter „Entdecken". Dort war es fehl am Platz: Es zeigt
      nur, was man schon hat. Hier steht es bei der übrigen Pflege – und meldet
      sich über die Kennzahl, statt jede Woche einen Reiter zu belegen. */
@@ -5116,7 +5676,7 @@ const MEHR_BLATT={
         const [lbl,tag]=KIND[r.k];
         return `<div class="rec k-${r.k}"><div class="rec-b">
           <button class="ideen-t" onclick="mehrSchliessen();detail('${r.id}')">${esc(r.n)}</button>
-          <div class="rec-m">${lbl} · ${r.min} Min · ${g?"zuletzt vor "+Math.round((Date.now()-g)/TAG)+" Tagen":"nie gekocht"}</div>
+          <div class="rec-m">${lbl} · ${aktivMin(r)} Min · ${g?"zuletzt vor "+Math.round((Date.now()-g)/TAG)+" Tagen":"nie gekocht"}</div>
           <div class="row-btns" style="margin-top:10px">
             <button class="btn btn-s" onclick="aufraeumenBehalten('${r.id}')">Behalten</button>
             <button class="btn btn-s" onclick="aufraeumenWeg('${r.id}')">Aussortieren</button>
@@ -5179,7 +5739,7 @@ const MEHR_BLATT={
     return blattKopf("Archiv",`${arch.length} aussortiert.${spa?` Weitere ${spa} auf „Später nochmal“.`:""} Nichts davon ist gelöscht.`)
       +arch.map(([id])=>{const r=R(id); if(!r) return "";
         return `<div class="meal"><div class="meal-main"><div class="meal-name" style="font-size:15px">${esc(r.n)}</div>
-          <div class="meal-sub">${KIND[r.k][0]} · ${r.min} Min</div></div>
+          <div class="meal-sub">${KIND[r.k][0]} · ${aktivMin(r)} Min</div></div>
           <button class="btn btn-s" onclick="nochmalZeigen('${id}');mehrZeigen()">Nochmal zeigen</button>
           <button class="btn btn-s btn-primary" onclick="zurueckholen('${id}');mehrZeigen()">In die Sammlung</button></div>`;}).join("")
       +blattFuss;
@@ -5259,6 +5819,7 @@ function closeSheet(){document.getElementById("sheet").innerHTML="";document.bod
 lesenLokal();
 netzLesen();
 migrieren();
+rezeptWerteAuffrischen();
 render();
 if(!shareAufnehmen()){}
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
