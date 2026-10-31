@@ -214,6 +214,64 @@ header h1{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .ideekarte .rk-text{padding:12px 14px 14px}
 .ideekarte .ideen-t{font-size:17px}
 .det-bildknoepfe{display:flex;gap:6px;margin:-6px 0 12px;flex-wrap:wrap}
+.pring{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-2);font-weight:600}
+.pring svg{width:18px;height:18px;transform:rotate(-90deg)}
+.pring circle{fill:none;stroke-width:4.5}
+.pring .pr-bg{stroke:var(--line)}
+.pring .pr-v{stroke:var(--sun);stroke-linecap:round}
+.pring.ok .pr-v{stroke:var(--herb)}
+.pring.ok{color:var(--herb)}
+.ass-kopf{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.ass-punkte{display:flex;gap:5px}
+.ass-punkte i{width:22px;height:5px;border-radius:3px;background:var(--line)}
+.ass-punkte i.fertig{background:var(--herb)}
+.ass-punkte i.jetzt{background:var(--herb);opacity:.5}
+.ass-t{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.ass-eingabe{display:flex;gap:8px}
+.ass-eingabe input{flex:1}
+.ass-eingabe .btn{flex:none;width:48px;padding:0;display:flex;align-items:center;justify-content:center}
+.kuehl-liste{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.kuehl-chip{display:inline-flex;align-items:center;gap:6px;background:var(--herb-bg);color:var(--ink);border-radius:99px;padding:5px 6px 5px 12px;font-size:14px}
+.kuehl-chip span{color:var(--ink-3)}
+.kuehl-chip button{border:0;background:transparent;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--ink-3)}
+.kuehl-chip svg{width:14px;height:14px}
+.ass-leer{margin-top:12px;padding:14px;border-radius:var(--r-s);background:var(--fill)}
+.lust-chips{display:flex;flex-wrap:wrap;gap:8px}
+.lust-chips button{border:0;border-radius:99px;padding:9px 14px;font-size:15px;background:var(--fill);color:var(--ink);min-height:40px}
+.lust-chips button[aria-pressed="true"]{background:var(--herb);color:#fff}
+.ass-tag{display:flex;align-items:baseline;gap:6px;font-size:14px;color:var(--ink-2);margin-bottom:10px}
+.ass-zahl{margin-left:auto;font-size:12.5px;color:var(--ink-3)}
+.wisch{position:relative;transition:transform .2s ease;touch-action:pan-y}
+.wisch .det-bild{margin:0 0 12px}
+.wisch-stempel{position:absolute;top:16px;padding:4px 12px;border-radius:8px;font-weight:700;font-size:20px;letter-spacing:.04em;opacity:0;transition:opacity .15s;border:3px solid;background:rgba(255,255,255,.85);z-index:2}
+.wisch-stempel.ja{left:14px;color:var(--herb);border-color:var(--herb);transform:rotate(-10deg)}
+.wisch-stempel.nein{right:14px;color:var(--gefahr);border-color:var(--gefahr);transform:rotate(10deg)}
+.wisch.zeigt-ja .wisch-stempel.ja,.wisch.zeigt-nein .wisch-stempel.nein{opacity:1}
+.ass-gruende{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ass-gruende span{font-size:12.5px;padding:4px 10px;border-radius:99px;background:var(--fill);color:var(--ink-2)}
+.ass-gruende span.gut{background:var(--herb-bg);color:var(--herb);font-weight:500}
+.ass-wahl{display:flex;gap:10px;margin-top:16px}
+.ass-wahl .btn{flex:1;min-height:52px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ass-wahl svg{width:18px;height:18px}
+.fr-liste{display:flex;flex-direction:column;gap:8px}
+.fr-zeile{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--r-s);padding:8px;box-shadow:var(--schatten)}
+.fr-bild{position:relative;width:64px;height:48px;flex:none;border-radius:8px;overflow:hidden;background:var(--fill)}
+.fr-bild img{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.fr-bild .bild-platz{font-size:18px}
+.fr-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.fr-text b{font-size:14.5px;font-weight:600;line-height:1.25}
+.ass-fertig{text-align:center;position:relative;padding-top:8px}
+.ass-zahlen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.ass-zahlen div{background:var(--herb-bg);border-radius:var(--r-s);padding:12px 6px;display:flex;flex-direction:column;gap:2px}
+.ass-zahlen b{font-size:24px;color:var(--herb);letter-spacing:-.02em}
+.ass-zahlen span{font-size:12px;color:var(--ink-2)}
+.ass-serie{margin-top:12px;font-weight:600;color:var(--herb)}
+.konfetti{position:absolute;inset:0 0 auto 0;height:0;pointer-events:none}
+.konfetti i{position:absolute;top:0;width:7px;height:11px;border-radius:2px;background:var(--herb);opacity:0;animation:konfetti 1.6s ease-out 0s 1 forwards}
+.konfetti i:nth-child(3n){background:var(--sun)}
+.konfetti i:nth-child(3n+1){background:var(--sea)}
+@keyframes konfetti{0%{opacity:1;transform:translateY(-10px) rotate(0)}100%{opacity:0;transform:translateY(160px) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.konfetti{display:none}.wisch{transition:none}}
 .add-b{flex:none;width:40px;height:40px;border-radius:99px;border:0;background:var(--fill);font-size:21px;color:var(--sea);display:grid;place-items:center;align-self:center}
 
 .deck{position:relative;height:400px;margin-top:6px}
@@ -3196,7 +3254,7 @@ const slug=s=>String(s).toLowerCase().replace(/[äÄ]/g,"ae").replace(/[öÖ]/g,
 const START=["b1","b2","b5","b10x","l2","l4","f1","f4","m2","m5","v1","v2","v7","v10","v11"].filter(x=>x!=="b10x");
 const leer=()=>({
   sammlung:Object.fromEntries(START.map(i=>[i,Date.now()])),
-  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, angebote:{}, quellen:{}, extra:{}, listen:{}, regeln:{}, lebensmittel:{}, bilder:{}, portionStd:2, portionHaupt:4, plan:{}, liste:{}, verlauf:{}, still:true,
+  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, angebote:{}, quellen:{}, extra:{}, listen:{}, regeln:{}, lebensmittel:{}, bilder:{}, kuehlschrank:{}, bilanz:{}, portionStd:2, portionHaupt:4, plan:{}, liste:{}, verlauf:{}, still:true,
   route:[...ABT_STD],
   vorrat:Object.fromEntries(VORRAT_STD.map(v=>[slug(v.n),{...v,da:true}]))
 });
@@ -3437,7 +3495,7 @@ function senden(pfad,wert){
 /* Liste und Plan bearbeiten beide Geräte gleichzeitig. Ohne Zeitstempel kann das
    Zusammenführen die zwei Stände nicht unterscheiden und nimmt immer den fernen –
    im Markt Abgehaktes stünde danach wieder offen da. */
-const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","angebote","regeln","lebensmittel","bilder"]);
+const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","angebote","regeln","lebensmittel","bilder","kuehlschrank","bilanz"]);
 /* Rezepte haben ihre Grabsteine (S.geloescht) seit jeher. Alles andere hatte keine –
    und ohne sie macht das Zusammenführen jede Löschung der anderen Person rückgängig:
    Ein Eintrag, den nur noch diese Seite kennt, sieht genauso aus, ob ihn die eigene
@@ -3703,6 +3761,8 @@ function restVon(w,d,plan=S.plan){
   const rest=(e.p||0)-personen();
   return rest>0?{r,port:rest,k}:null;
 }
+/* Sortierbarer Schlüssel „2026-44“ für die Woche w ab heute – für die Bilanz */
+function wocheSchluessel(w=0){const d=new Date();d.setDate(d.getDate()+w*7);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const j=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+"-"+String(Math.ceil(((t-j)/86400000+1)/7)).padStart(2,"0");}
 function kwPlus(n){const d=new Date();d.setDate(d.getDate()+n*7);return kw(d);}
 function planStat(w=planWoche){
   const z={fisch:0,fleisch:0,veg:0};
@@ -3729,7 +3789,9 @@ function tagZeile(d){
   /* Zugeklappt zählt, was auf dem Tisch steht – nicht, wie viele Felder belegt sind */
   const namen=eintraege.map(({e})=>{if(e&&e.aus)return "Auswärts";const r=e&&R(e.r);return r?r.n:null;}).filter(Boolean);
   const kurz=namen.length?namen.join(" · "):"nichts geplant";
-  const protPill=prot?`<span class="pill${ziel&&prot>=ziel?" pill-ok":""}">${prot} g</span>`:"";
+  /* Ein Ring je Tag, der sich zum Proteinziel füllt – auf einen Blick, welcher Tag schwächelt */
+  const pct=ziel?Math.min(100,Math.round(prot/ziel*100)):100;
+  const protPill=prot?`<span class="pring${ziel&&prot>=ziel?" ok":""}" title="${prot} g Protein pro Person"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="pr-bg"/><circle cx="18" cy="18" r="15.9" class="pr-v" pathLength="100" stroke-dasharray="${pct} 100"/></svg>${prot} g</span>`:"";
   const restZeile=rest?`<div class="slot slot-rest"><span class="slot-l">Reste</span>
       <button class="pick" onclick="detail('${rest.r.id}')"><span class="slot-m">
         <span class="slot-n">${esc(rest.r.n)}</span>
@@ -3807,7 +3869,7 @@ function vWoche(){
     ${knapp?`<p class="note" style="color:var(--sun);margin-top:8px">Ø ${schnitt} g Protein am Tag – Ziel sind ${proteinZiel()} g.
       <button class="btn btn-s" style="margin-left:6px" onclick="proteinSnack()">Snack ergänzen</button></p>`:""}
     <div class="row-btns" style="margin-top:12px;border-top:0.5px solid var(--line);padding-top:12px">
-      <button class="btn btn-s${belegt?"":" btn-primary"}" onclick="autoWoche()">Woche vorschlagen</button>
+      <button class="btn btn-s${belegt>=14?"":" btn-primary"}" onclick="wocheAssistent()">Woche planen</button>
       ${belegt?`<button class="btn btn-s" onclick="wocheAbschliessen()">Abschließen</button>`:""}
       <button class="btn btn-s" onclick="wocheMehr()">Weiteres${hinweise.length-(knapp?1:0)>0?" · "+(hinweise.length-(knapp?1:0)):""} …</button>
     </div></div>`;
@@ -3855,6 +3917,8 @@ function wocheMehrKoerper(){
         <button class="btn btn-ghost btn-s" onclick="mut('extra/${e.id}',null,false);wocheMehrZeigen()" aria-label="entfernen">${IKON.kreuz}</button></div>`;}).join("")
       :`<p class="note">Nichts zusätzlich geplant. Hier landen Dinge außerhalb des Wochenplans – zum Grillen mitbringen, Snacks, ein Kuchen.</p>`}
     ${hist?`<div class="sect"><h2>Zuletzt gekocht</h2></div>${hist}`:""}
+    <div class="sect"><h2>Ohne Fragen</h2></div>
+    <button class="btn btn-wide" onclick="closeSheet();autoWoche()">Freie Felder automatisch füllen</button>
     <div class="sect"><h2>Von vorn</h2></div>
     <button class="btn btn-wide" onclick="if(confirm('Den Plan dieser Woche leeren? Die Einkaufsliste bleibt stehen.')){closeSheet();leereWoche()}">Plan dieser Woche leeren</button>
     <button class="btn btn-wide btn-ghost" style="margin-top:14px" onclick="closeSheet()">Schließen</button>`;
@@ -3910,6 +3974,12 @@ function wocheAbschliessenJetzt(){
   if(planWoche===0){
     const so=S.plan["w0-6-a"];
     mut("plan/wv-6-a",so&&!so.aus&&R(so.r)?{r:so.r,p:so.p}:null,false);
+  }
+  /* Bilanz für die Wochen-Serie: Hat die Woche alle Regeln erfüllt? */
+  if(wochenGerichte(planWoche).length){
+    const pr=regelnPruefen(planWoche);
+    mut("bilanz/"+wocheSchluessel(planWoche),{ok:pr.every(x=>x.ok),erfuellt:pr.filter(x=>x.ok).length,
+      von:pr.length,protein:proteinSchnitt(planWoche),sorten:wochenSorten(planWoche).size},false);
   }
   slots().forEach((k,i)=>{
     const e=S.plan[k]; if(!e) return;
@@ -4188,7 +4258,8 @@ function wocheVorschlagen(opt={}){
   const kürzlich=new Set(Object.values(S.verlauf||{}).slice(-25).map(v=>v.r));
   const sam=r=>S.sammlung[r.id];
   const poolCache={};
-  const poolVoll=mk=>poolCache[mk]||(poolCache[mk]=RZ().filter(r=>istTagesgericht(r)&&passtZuMahlzeit(r,mk)&&!verboten(r)));
+  const aus=opt.ausschluss||new Set();
+  const poolVoll=mk=>poolCache[mk]||(poolCache[mk]=RZ().filter(r=>istTagesgericht(r)&&passtZuMahlzeit(r,mk)&&!verboten(r)&&!aus.has(r.id)));
   /* Bevorzugt eure Sammlung. Sieben Plätze je Mahlzeit wollen aber gefüllt werden –
      reicht die Sammlung dafür nicht, wird aus dem Gesamtbestand aufgefüllt. */
   const pool=mk=>{const p=poolVoll(mk).filter(sam);return p.length>=7?p:poolVoll(mk);};
@@ -4198,6 +4269,8 @@ function wocheVorschlagen(opt={}){
      Was von Hand eingetragen ist, bleibt fest – auch beim Protein-Auffüllen. */
   const plan={...S.plan}, fest=new Set();
   slots(w).forEach(k=>{ const e=S.plan[k]; if(e&&(R(e.r)||e.aus)) fest.add(k); else delete plan[k]; });
+  /* Was im Assistenten schon angenommen ist, gilt wie von Hand eingetragen */
+  Object.entries(opt.fest||{}).forEach(([k,e])=>{ if(!fest.has(k)&&e&&R(e.r)){ plan[k]=e; fest.add(k); } });
   const benutzt=new Set(slots(w).map(k=>plan[k]&&plan[k].r).filter(Boolean));
   const khZahl={};
   slots(w).forEach(k=>{const r=plan[k]&&R(plan[k].r);if(r&&slotMahl(k)==="a"){const b=khVon(r);khZahl[b]=(khZahl[b]||0)+1;}});
@@ -4308,8 +4381,268 @@ function wocheVorschlagen(opt={}){
       if(!getauscht) break;
     }
   }
-  const neu=slots(w).filter(k=>!fest.has(k));
+  const neu=slots(w).filter(k=>!S.plan[k]||!(R(S.plan[k].r)||S.plan[k].aus));
   return {plan,neu,woche:w};
+}
+/* ============ Woche planen: der Assistent ============
+   Statt eines Knopfs, der stumm 14 Felder füllt, ein kurzer Ablauf in fünf Schritten:
+   1. Kühlschrank – was noch da ist, mit Menge. Gerichte, die es verwerten, kommen
+      nach vorn; die Menge geht beim Einkaufen von der Liste ab (listeBauen).
+   2. Lust und Fokus – Chips und ein freies Feld, beides gibt Punkte im Vorschlag.
+   3. Hauptgerichte wischen – eins nach dem anderen annehmen oder ablehnen. Wer
+      ablehnt, bekommt einen Ersatz; die Regeln rechnet wocheVorschlagen() jedes
+      Mal neu, Angenommenes bleibt fest.
+   4. Frühstücke – auf einen Blick, einzelne lassen sich tauschen.
+   5. Fertig – was die Woche bringt, und ab ins Einkaufen.
+   Geschrieben wird erst am Ende. Bricht man ab, bleibt der Plan, wie er war. */
+const LUST=[
+  {k:"schnell",n:"Schnell",f:r=>aktivMin(r)<=20},
+  {k:"ofen",n:"Ofen",re:/ofen|blech|auflauf|gratin|überbacken|backen/i,schritte:true},
+  {k:"suppe",n:"Suppe & Eintopf",re:/suppe|eintopf|\bdal\b|chili|minestrone/i},
+  {k:"curry",n:"Curry",re:/curry|\bdal\b|masala|korma|tikka/i},
+  {k:"pasta",n:"Pasta",re:/nudel|pasta|spaghetti|penne|lasagne|gnocchi|tortellini/i},
+  {k:"asien",n:"Asiatisch",re:/wok|teriyaki|udon|miso|kimchi|fried rice|pad thai|sojaso|pak choi|reisnudel|katsu|sommerrolle/i},
+  {k:"mexiko",n:"Mexikanisch",re:/burrito|taco|quesadilla|enchilada|fajita|chilaquiles|tortilla/i},
+  {k:"bowl",n:"Bowl & Salat",re:/bowl|salat/i},
+  {k:"protein",n:"Extra Protein",f:r=>r.p>=35},
+  {k:"leicht",n:"Leicht & bekömmlich",f:r=>r.bl===0}
+];
+let ass=null;
+const kuehlListe=()=>Object.entries(S.kuehlschrank||{}).filter(([,v])=>v&&v.n).map(([id,v])=>({...v,id}));
+function lustTrifft(l,r){
+  if(l.f) return l.f(r);
+  const text=r.n+" "+(r.z||[]).map(z=>z[0]).join(" ")+(l.schritte?" "+(r.s||[]).join(" "):"");
+  return l.re.test(text);
+}
+/* Welche Kühlschrank-Sachen ein Rezept verwertet */
+function kuehlTreffer(r){
+  const k=kuehlListe(); if(!k.length) return [];
+  return k.filter(x=>(r.z||[]).some(z=>gleicheZutat(String(z[0]).replace(/\s*\([^)]*\)/g,""),x.n))).map(x=>x.n);
+}
+function fokusWoerter(){
+  return String((ass&&ass.fokus)||"").toLowerCase().split(/[,;\s]+/).map(s=>s.trim()).filter(w=>w.length>=3);
+}
+function fokusTrifft(r){
+  const w=fokusWoerter(); if(!w.length) return [];
+  const text=(r.n+" "+(r.z||[]).map(z=>z[0]).join(" ")).toLowerCase();
+  const nut=(r.nut||[]).map(n=>(NUT[n]||n).toLowerCase());
+  return w.filter(x=>text.includes(x)||nut.some(n=>n.includes(x)));
+}
+function assBonus(r,mk){
+  let b=0;
+  b+=Math.min(6,3*kuehlTreffer(r).length);
+  if(mk==="a"&&ass.lust.size&&LUST.some(l=>ass.lust.has(l.k)&&lustTrifft(l,r))) b+=3.5;
+  if(fokusTrifft(r).length) b+=2.5;
+  return b;
+}
+/* Warum gerade dieses Gericht – steht unter dem Bild, damit der Vorschlag
+   nachvollziehbar ist und nicht wie Zufall wirkt */
+function assGruende(r,k){
+  const g=[];
+  const kt=kuehlTreffer(r); if(kt.length) g.push({t:"Verwertet "+kt.join(", "),gut:true});
+  const regel=regelnAn().find(x=>REGEL_ZAEHLT.includes(x.typ)&&+x.min>0&&regelTrifft(x,r));
+  if(regel) g.push({t:"Regel: "+regel.n,gut:true});
+  LUST.filter(l=>ass.lust.has(l.k)&&lustTrifft(l,r)).slice(0,2).forEach(l=>g.push({t:l.n}));
+  fokusTrifft(r).slice(0,2).forEach(w=>g.push({t:"Fokus: "+w}));
+  if(imAngebot(r,planWoche).length) g.push({t:bioIm(r)?"Bio im Angebot":"Im Angebot",gut:true});
+  if(saisonPunkte(r,monat())>0) g.push({t:"Saison"});
+  if(!Object.values(S.verlauf||{}).some(v=>v.r===r.id)) g.push({t:"Neu für euch"});
+  return g;
+}
+const bioIm=r=>imAngebot(r,planWoche).some(x=>istBio(x));
+
+function wocheAssistent(){
+  ass={schritt:1,lust:new Set(),fokus:"",vorschlag:null,idx:0,angenommen:{},abgelehnt:new Set(),woche:planWoche,kuehlNeu:""};
+  assZeigen(false);
+}
+function assZeigen(behalten=true){
+  const b={1:assKuehl,2:assLust,3:assWischen,4:assFruehstueck,5:assFertig_}[ass.schritt];
+  openSheet(`<div class="grab"></div><div class="ass">${assKopf()}${b()}</div>`,behalten);
+  if(ass.schritt===3) wischenAnbinden();
+}
+function assKopf(){
+  const n=["Kühlschrank","Lust","Hauptgerichte","Frühstück","Fertig"];
+  return `<div class="ass-kopf"><span class="note">${kwPlus(ass.woche)} planen</span>
+    <div class="ass-punkte">${n.map((x,i)=>`<i class="${i+1<ass.schritt?"fertig":i+1===ass.schritt?"jetzt":""}" title="${x}"></i>`).join("")}</div></div>`;
+}
+/* ---- 1. Kühlschrank ---- */
+function assKuehl(){
+  const l=kuehlListe();
+  return `<h2 class="ass-t">Was ist noch im Kühlschrank?</h2>
+    <p class="note" style="margin:6px 0 12px">Mit Menge, z. B. „300 g Brokkoli“ oder „2 Zucchini“. Gerichte, die das verwerten, kommen nach vorn, und die Menge geht von der Einkaufsliste ab.</p>
+    <div class="ass-eingabe"><input type="text" id="kneu" placeholder="z. B. 200 g Feta" value="${esc(ass.kuehlNeu)}"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();kuehlDazu()}"><button class="btn btn-primary" onclick="kuehlDazu()" aria-label="Hinzufügen">${IKON.plus}</button></div>
+    ${l.length?`<div class="kuehl-liste">${l.map(x=>`<span class="kuehl-chip"><b>${esc(x.n)}</b>${x.q?` <span>${fmt(x.q,x.e)}</span>`:""}
+      <button onclick="kuehlWeg('${x.id}')" aria-label="${esc(x.n)} entfernen">${IKON.kreuz}</button></span>`).join("")}</div>
+      <p class="note" style="margin-top:8px">Bleibt stehen, bis ihr es entfernt – so seht ihr beide dasselbe.</p>`
+      :`<p class="note ass-leer">Nichts eingetragen. Auch gut – dann geht es direkt um eure Lust.</p>`}
+    <button class="btn btn-primary btn-wide" style="margin-top:16px" onclick="ass.schritt=2;assZeigen()">Weiter</button>
+    <button class="btn btn-wide btn-ghost" style="margin-top:6px" onclick="closeSheet()">Abbrechen</button>`;
+}
+function kuehlDazu(){
+  const el=document.getElementById("kneu"); const t=el?el.value.trim():"";
+  if(!t) return;
+  const p=parseZutat(t)||[t,0,"",""];
+  const n=String(p[0]||t).trim(); if(!n) return;
+  mut("kuehlschrank/"+neueId("k"),{n,q:+p[1]||0,e:p[2]||(p[1]?"Stk":""),da:Date.now()},false);
+  ass.kuehlNeu="";
+  assZeigen();
+  const neu=document.getElementById("kneu"); if(neu) neu.focus();
+}
+function kuehlWeg(id){ mut("kuehlschrank/"+id,null,false); if(ass) assZeigen(); }
+/* ---- 2. Lust und Fokus ---- */
+function assLust(){
+  return `<h2 class="ass-t">Worauf habt ihr Lust?</h2>
+    <p class="note" style="margin:6px 0 12px">Mehrere gehen. Passende Gerichte bekommen Vorrang, die Regeln gelten trotzdem.</p>
+    <div class="lust-chips">${LUST.map(l=>`<button aria-pressed="${ass.lust.has(l.k)}" onclick="lustSchalten('${l.k}')">${l.n}</button>`).join("")}</div>
+    <label class="fl" for="fokus">Worauf besonders achten?</label>
+    <input type="text" id="fokus" placeholder="z. B. Eisen, Kürbis, Linsen" value="${esc(ass.fokus)}" oninput="ass.fokus=this.value">
+    <p class="note" style="margin-top:6px">Wörter aus Namen, Zutaten oder Nährstoffen. Dauerhafte Vorgaben gehören in die Essensregeln.</p>
+    <button class="btn btn-primary btn-wide" style="margin-top:16px" onclick="assVorschlagen()">Vorschläge zeigen</button>
+    <button class="btn btn-wide btn-ghost" style="margin-top:6px" onclick="ass.schritt=1;assZeigen()">Zurück</button>`;
+}
+function lustSchalten(k){
+  const f=document.getElementById("fokus"); if(f) ass.fokus=f.value;
+  ass.lust.has(k)?ass.lust.delete(k):ass.lust.add(k); assZeigen();
+}
+function assNeuRechnen(){
+  ass.vorschlag=wocheVorschlagen({woche:ass.woche,bonus:assBonus,ausschluss:ass.abgelehnt,fest:ass.angenommen});
+}
+function assVorschlagen(){
+  const f=document.getElementById("fokus"); if(f) ass.fokus=f.value;
+  ass.abgelehnt=new Set(); ass.angenommen={}; ass.idx=0;
+  assNeuRechnen();
+  ass.reihe=ass.vorschlag.neu.filter(k=>slotMahl(k)==="a");
+  ass.schritt=ass.reihe.length?3:4;
+  assZeigen();
+}
+/* ---- 3. Hauptgerichte wischen ---- */
+function assWischen(){
+  const k=ass.reihe[ass.idx];
+  const e=ass.vorschlag.plan[k], r=e&&R(e.r);
+  const d=slotTag(k);
+  if(!r) return `<h2 class="ass-t">Kein passendes Gericht mehr</h2>
+    <p class="note" style="margin:6px 0 12px">Für ${TAGE[d]} findet sich nach euren Ablehnungen nichts mehr, das alle Regeln einhält. Der Tag bleibt frei.</p>
+    <button class="btn btn-primary btn-wide" onclick="assWeiter()">Weiter</button>`;
+  const rest=e.p-personen();
+  return `<p class="ass-tag"><b>${TAGE[d]}</b> · ${e.p} Portionen${rest>0?` · Reste am ${TAGE[(d+1)%7]}`:""}<span class="ass-zahl">${ass.idx+1} von ${ass.reihe.length}</span></p>
+    <div class="wisch" id="wisch">
+      ${bildHtml(r,"det-bild wisch-bild")}
+      <div class="wisch-stempel ja">Ja</div><div class="wisch-stempel nein">Nein</div>
+      <h2 class="ass-t" style="margin-top:2px">${esc(r.n)}</h2>
+      <div class="rk-m" style="font-size:14px;margin-top:6px"><span><b>${r.p} g</b> Protein</span><span><b>${aktivMin(r)}</b> Min aktiv</span><span>${KIND[r.k][0]}</span></div>
+      <div class="ass-gruende">${assGruende(r,k).map(g=>`<span class="${g.gut?"gut":""}">${esc(g.t)}</span>`).join("")}</div>
+    </div>
+    <div class="ass-wahl">
+      <button class="btn ass-nein" onclick="assNein()">${IKON.kreuz} Was anderes</button>
+      <button class="btn btn-primary ass-ja" onclick="assJa()">${IKON.haken} Nehmen</button>
+    </div>
+    <p class="note" style="text-align:center;margin-top:8px">Oder wischen: rechts nehmen, links ablehnen. Tipp aufs Bild zeigt das Rezept.</p>
+    <button class="btn btn-wide btn-ghost" style="margin-top:4px" onclick="closeSheet()">Abbrechen</button>`;
+}
+function assJa(){
+  const k=ass.reihe[ass.idx];
+  if(ass.vorschlag.plan[k]) ass.angenommen[k]=ass.vorschlag.plan[k];
+  assWeiter();
+}
+function assNein(){
+  const k=ass.reihe[ass.idx], e=ass.vorschlag.plan[k];
+  if(e) ass.abgelehnt.add(e.r);
+  assNeuRechnen();
+  assZeigen();
+}
+function assWeiter(){
+  ass.idx++;
+  if(ass.idx>=ass.reihe.length){ assNeuRechnen(); ass.schritt=4; }
+  assZeigen();
+}
+/* Wischen mit dem Finger: ab 90 Pixeln entschieden, darunter federt die Karte zurück */
+function wischenAnbinden(){
+  const el=document.getElementById("wisch"); if(!el||!el.addEventListener) return;
+  let x0=null,dx=0,y0=0;
+  el.addEventListener("touchstart",ev=>{x0=ev.touches[0].clientX;y0=ev.touches[0].clientY;dx=0;el.style.transition="none";},{passive:true});
+  el.addEventListener("touchmove",ev=>{
+    if(x0===null) return;
+    dx=ev.touches[0].clientX-x0;
+    if(Math.abs(ev.touches[0].clientY-y0)>Math.abs(dx)) return;
+    el.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;
+    el.classList.toggle("zeigt-ja",dx>40); el.classList.toggle("zeigt-nein",dx<-40);
+  },{passive:true});
+  el.addEventListener("touchend",()=>{
+    if(x0===null) return; x0=null;
+    el.style.transition="";
+    if(dx>90){ el.style.transform="translateX(120%) rotate(12deg)"; setTimeout(assJa,180); }
+    else if(dx<-90){ el.style.transform="translateX(-120%) rotate(-12deg)"; setTimeout(assNein,180); }
+    else { el.style.transform=""; el.classList.remove("zeigt-ja","zeigt-nein"); }
+  });
+  el.addEventListener("click",ev=>{ if(Math.abs(dx)<5&&ev.target.closest(".wisch-bild")){ const k=ass.reihe[ass.idx],e=ass.vorschlag.plan[k]; if(e) assRezept(e.r); } });
+}
+function assRezept(id){
+  const r=R(id); if(!r) return;
+  openSheet(`<div class="grab"></div><div class="det">${bildHtml(r,"det-bild")}<h2>${esc(r.n)}</h2>
+    <div class="card" style="margin-top:12px">${r.z.map(x=>zutatAnzeige(x)).map(([n,q,e])=>`<div class="ingline"><span>${esc(n)}</span><span class="q">${fmtZutat(q*personen(),e)}</span></div>`).join("")}</div>
+    <ol class="steps">${r.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+    <button class="btn btn-primary btn-wide" onclick="assZeigen()">Zurück zur Auswahl</button></div>`,true);
+}
+/* ---- 4. Frühstück ---- */
+function assFruehstueck(){
+  const fr=slots(ass.woche).filter(k=>slotMahl(k)==="f");
+  return `<h2 class="ass-t">Und morgens?</h2>
+    <p class="note" style="margin:6px 0 12px">Sieben Frühstücke, möglichst mit Obst. Tausch, was euch nicht anlacht.</p>
+    <div class="fr-liste">${fr.map(k=>{
+      const e=ass.vorschlag.plan[k], r=e&&R(e.r), fest=!!S.plan[k];
+      return `<div class="fr-zeile">${r?bildHtml(r,"fr-bild"):`<div class="fr-bild"></div>`}
+        <div class="fr-text"><span class="note">${TAGE[slotTag(k)]}</span><b>${r?esc(r.n):"–"}</b>${r?`<span class="note">${r.p} g Protein · ${aktivMin(r)} Min</span>`:""}</div>
+        ${r&&!fest?`<button class="btn btn-s" onclick="assFrTausch('${k}')">Tauschen</button>`:""}</div>`;}).join("")}</div>
+    <button class="btn btn-primary btn-wide" style="margin-top:16px" onclick="assFertig()">Woche übernehmen</button>
+    <button class="btn btn-wide btn-ghost" style="margin-top:6px" onclick="closeSheet()">Abbrechen</button>`;
+}
+function assFrTausch(k){
+  const e=ass.vorschlag.plan[k]; if(!e) return;
+  ass.abgelehnt.add(e.r);
+  /* Alle übrigen Frühstücke bleiben, nur dieses wird neu gewählt */
+  slots(ass.woche).filter(x=>slotMahl(x)==="f"&&x!==k&&ass.vorschlag.plan[x]).forEach(x=>{ ass.angenommen[x]=ass.vorschlag.plan[x]; });
+  assNeuRechnen();
+  assZeigen();
+}
+/* ---- 5. Fertig ---- */
+function assFertig(){
+  const {plan,neu}=ass.vorschlag;
+  neu.forEach(k=>mut("plan/"+k,plan[k]||null,false));
+  ass.schritt=5;
+  render();
+  assZeigen();
+}
+function assFertigBilanz(){
+  const w=ass.woche;
+  const pr=regelnPruefen(w);
+  const verwertet=new Set();
+  wochenGerichte(w).forEach(x=>kuehlTreffer(x.r).forEach(n=>verwertet.add(n)));
+  return {pr,protein:proteinSchnitt(w),sorten:wochenSorten(w).size,verwertet:[...verwertet],
+    erfuellt:pr.filter(x=>x.ok).length};
+}
+function assFertig_(){
+  const b=assFertigBilanz();
+  const serie=wochenSerie();
+  return `<div class="ass-fertig">
+    <div class="konfetti" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="left:${i*5.5}%;animation-delay:${i*40}ms"></i>`).join("")}</div>
+    <h2 class="ass-t">Eure Woche steht!</h2>
+    <div class="ass-zahlen">
+      <div><b>${b.protein}</b><span>g Protein am Tag</span></div>
+      <div><b>${b.sorten}</b><span>Sorten Gemüse & Obst</span></div>
+      <div><b>${b.erfuellt}/${b.pr.length}</b><span>Regeln erfüllt</span></div>
+    </div>
+    ${b.verwertet.length?`<p class="note" style="margin-top:12px;text-align:center">Aus dem Kühlschrank verwertet: <b>${esc(b.verwertet.join(", "))}</b></p>`:""}
+    ${serie>0?`<p class="ass-serie">${serie} ${serie===1?"Woche":"Wochen"} in Folge alle Regeln geschafft – weiter so!</p>`:""}
+    <div class="regelchips" style="justify-content:center">${b.pr.filter(x=>x.regel.typ!=="nie"||!x.ok).map(x=>`<span class="regelchip${x.ok?" ok":""}">${esc(x.text)}</span>`).join("")}</div>
+    <button class="btn btn-primary btn-wide" style="margin-top:18px" onclick="closeSheet();vorratFrage()">Einkaufsliste erstellen</button>
+    <button class="btn btn-wide" style="margin-top:6px" onclick="closeSheet();go('woche')">Zum Plan</button></div>`;
+}
+/* Wochen in Folge, in denen beim Abschluss alle Regeln erfüllt waren */
+function wochenSerie(){
+  const l=Object.entries(S.bilanz||{}).sort((a,b)=>b[0].localeCompare(a[0]));
+  let n=0; for(const [,v] of l){ if(v&&v.ok) n++; else break; }
+  return n;
 }
 function autoWoche(opt){
   const {plan,neu}=wocheVorschlagen(opt);
@@ -5359,6 +5692,23 @@ function listeBauen(){
     const r=R(e.r); if(!r||e.p===0) return;
     r.z.forEach(([n,q,ein,kat])=>dazu(n,q,ein,kat,e.p,r.id));
   });
+  /* Was im Kühlschrank liegt, geht von der Liste ab. Ohne Menge gilt die Zutat
+     als ganz vorhanden. Passen die Einheiten nicht zusammen („2 Zucchini“ gegen
+     „500 g Zucchini“), wird über Gramm aus der Lebensmitteltabelle verglichen. */
+  const ausKuehl=new Set();
+  kuehlListe().forEach(k=>{
+    for(const [id,v] of map){
+      if(!gleicheZutat(v.n,k.n)) continue;
+      if(!k.q){ map.delete(id); ausKuehl.add(k.n); break; }
+      const kb=EINH_BASIS[k.e], kq=k.q*(kb?kb[1]:1), ke=kb?kb[0]:k.e;
+      const jeEinheit=zutatGramm(v.n,1,v.e);
+      const abzug=ke===v.e?kq:(jeEinheit?zutatGramm(k.n,k.q,k.e)/jeEinheit:0);
+      if(!abzug) continue;
+      ausKuehl.add(k.n);
+      if(abzug>=v.q-0.001) map.delete(id); else v.q-=abzug;
+      break;
+    }
+  });
   /* Beim zweiten Einkauf der Woche zählt nur, was noch fehlt */
   const liste={};
   const bisher=S.liste||{};   /* Firebase liefert eine leere Liste gar nicht erst zurück */
@@ -5387,7 +5737,7 @@ function listeBauen(){
        sie als „kleine Aubergine“ oder in der Mehrzahl führt. */
     if(!Object.values(liste).some(i=>gleicheZutat(i.n,v.n)))liste[id]={n:v.n,q:0,e:"",k:v.k,on:false,nach:true,
       ang:zutatImAngebot(v.n,planWoche)||""};});
-  S.listeInfo={ausVorrat:ausVorrat.size,gebaut:Date.now(),woche:planWoche};
+  S.listeInfo={ausVorrat:ausVorrat.size,ausKuehlschrank:ausKuehl.size,gebaut:Date.now(),woche:planWoche};
   mut("liste",liste);closeSheet();go("einkauf");
 }
 function vEinkauf(){
@@ -5430,6 +5780,7 @@ function vEinkauf(){
      Absätze übereinander, bevor der erste Posten zu sehen war. */
   const meta=[
     (S.listeInfo&&S.listeInfo.ausVorrat)?S.listeInfo.ausVorrat+" aus dem Vorrat gedeckt":"",
+    (S.listeInfo&&S.listeInfo.ausKuehlschrank)?S.listeInfo.ausKuehlschrank+" aus dem Kühlschrank":"",
     eintraege.filter(([,i])=>i.ang).length?eintraege.filter(([,i])=>i.ang).length+" im Prospekt":"",
     eintraege.filter(([,i])=>i.ang&&istBio(i.ang)).length?eintraege.filter(([,i])=>i.ang&&istBio(i.ang)).length+" davon Bio":""
   ].filter(Boolean).join(" · ");

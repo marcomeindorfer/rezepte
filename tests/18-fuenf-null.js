@@ -290,6 +290,112 @@ t("Die Karte zeigt Bild, Name, Protein und aktive Zeit", () => {
   wahr(html.includes("<b>" + A.aktivMin(r) + "</b> Min"), "aktive Zeit");
 });
 
+gruppe("Woche planen: der Assistent");
+function assistentBisWischen(eintrag) {
+  frisch();
+  A.S.sammlung = Object.fromEntries(A.REZEPTE.map(r => [r.id, Date.now()]));
+  A.wocheAssistent();
+  if (eintrag) { document.getElementById("kneu").value = eintrag; A.kuehlDazu(); }
+  A.ass.schritt = 2;
+  A.lustSchalten("pasta");
+  document.getElementById("fokus").value = "";
+  A.assVorschlagen();
+}
+t("Kühlschrank-Einträge werden mit Menge gespeichert", () => {
+  assistentBisWischen("300 g Brokkoli");
+  const k = A.kuehlListe();
+  gleich(k.length, 1); gleich(k[0].n, "Brokkoli"); gleich(k[0].q, 300); gleich(k[0].e, "g");
+});
+t("Was den Kühlschrank verwertet, bekommt Vorrang", () => {
+  let mit = 0, ohne = 0;
+  for (let i = 0; i < 12; i++) {
+    assistentBisWischen("300 g Brokkoli");
+    mit += A.wochenGerichte(0, A.ass.vorschlag.plan).filter(x => A.kuehlTreffer(x.r).length).length;
+    frisch(); A.S.sammlung = Object.fromEntries(A.REZEPTE.map(r => [r.id, Date.now()]));
+    ohne += A.wochenGerichte(0, A.wocheVorschlagen().plan).filter(x => (x.r.z || []).some(z => /brokkoli/i.test(z[0]))).length;
+  }
+  wahr(mit > ohne, "mit Kühlschrank " + mit + ", ohne " + ohne);
+});
+t("Sieben Hauptgerichte stehen zum Wischen an", () => {
+  assistentBisWischen();
+  gleich(A.ass.schritt, 3);
+  gleich(A.ass.reihe.length, 7);
+});
+t("Ablehnen bringt einen Ersatz, der Abgelehnte kommt nicht wieder", () => {
+  assistentBisWischen();
+  const k = A.ass.reihe[0], alt = A.ass.vorschlag.plan[k].r;
+  A.assNein();
+  const neu = A.ass.vorschlag.plan[k] && A.ass.vorschlag.plan[k].r;
+  wahr(neu && neu !== alt, "Ersatz für denselben Tag");
+  wahr(!Object.values(A.ass.vorschlag.plan).some(e => e && e.r === alt), "nirgends in der Woche");
+});
+t("Angenommenes bleibt, auch wenn später abgelehnt wird", () => {
+  assistentBisWischen();
+  const k0 = A.ass.reihe[0], r0 = A.ass.vorschlag.plan[k0].r;
+  A.assJa();
+  A.assNein(); A.assNein();
+  gleich(A.ass.vorschlag.plan[k0].r, r0);
+});
+t("Am Ende steht die Woche im Plan, die Regeln halten", () => {
+  for (let lauf = 0; lauf < 6; lauf++) {
+    assistentBisWischen();
+    let schutz = 0;
+    while (A.ass.schritt === 3 && schutz++ < 40) (schutz % 3 ? A.assJa : A.assNein)();
+    gleich(A.ass.schritt, 4, "Frühstück erreicht");
+    const fr = A.slots(0).find(k => A.slotMahl(k) === "f"), alt = A.ass.vorschlag.plan[fr].r;
+    A.assFrTausch(fr);
+    wahr(A.ass.vorschlag.plan[fr].r !== alt, "Frühstück getauscht");
+    A.assFertig();
+    gleich(A.ass.schritt, 5);
+    gleich(A.slots(0).filter(k => A.S.plan[k]).length, 14, "alle Felder belegt");
+    const verletzt = A.regelnPruefen(0).filter(x => !x.ok && x.regel.typ !== "vielfalt").map(x => x.text);
+    gleich(verletzt, [], "Lauf " + lauf);
+    wahr(A.assFertig_().includes("Eure Woche steht"), "Abschlussbild");
+  }
+});
+t("Abbrechen lässt den Plan, wie er war", () => {
+  assistentBisWischen();
+  A.assJa(); A.assJa();
+  gleich(Object.keys(A.S.plan).filter(k => k.startsWith("w0-")).length, 0);
+});
+
+gruppe("Kühlschrank und Einkaufsliste");
+t("Die Kühlschrankmenge geht von der Liste ab", () => {
+  frisch();
+  A.S.eigene.t1 = testrezept("t1", 30, [["Brokkoli", 150, "g", "og"], ["Feta", 50, "g", "kr"]]);
+  A.S.plan = { "w0-0-a": { r: "t1", p: 4 } };
+  A.mut("kuehlschrank/k1", { n: "Brokkoli", q: 200, e: "g" }, false);
+  A.mut("kuehlschrank/k2", { n: "Feta", q: 0, e: "" }, false);
+  A.listeBauen();
+  const b = Object.values(A.S.liste).find(x => x.n === "Brokkoli");
+  gleich(b && b.q, 400, "600 g Bedarf minus 200 g im Kühlschrank");
+  wahr(!Object.values(A.S.liste).some(x => x.n === "Feta"), "ohne Menge gilt es als ganz da");
+  gleich(A.S.listeInfo.ausKuehlschrank, 2);
+});
+t("Stück im Kühlschrank werden über Gramm verrechnet", () => {
+  frisch();
+  A.S.eigene.t1 = testrezept("t1", 30, [["Zucchini", 200, "g", "og"]]);
+  A.S.plan = { "w0-0-a": { r: "t1", p: 4 } };
+  A.mut("kuehlschrank/k1", { n: "Zucchini", q: 2, e: "Stk" }, false);
+  A.listeBauen();
+  const z = Object.values(A.S.liste).find(x => x.n === "Zucchini");
+  gleich(z && z.q, 300, "800 g Bedarf minus 2 Zucchini à 250 g");
+});
+
+gruppe("Wochen-Serie");
+t("Der Abschluss merkt sich die Bilanz, die Serie zählt erfüllte Wochen", () => {
+  frisch();
+  A.S.bilanz = { "2026-40": { ok: false }, "2026-41": { ok: true }, "2026-42": { ok: true } };
+  gleich(A.wochenSerie(), 2);
+  A.S.sammlung = Object.fromEntries(A.REZEPTE.map(r => [r.id, Date.now()]));
+  A.autoWoche();
+  A.abschlussAus = {};
+  A.wocheAbschliessenJetzt();
+  const b = A.S.bilanz[A.wocheSchluessel(0)];
+  wahr(b, "Bilanz geschrieben");
+  wahr(b.protein > 0 && b.von > 0, "mit Kennzahlen");
+});
+
 gruppe("Ansichten");
 t("Woche, Regeln, Lebensmittel und Portionen zeichnen sich", () => {
   frisch();
