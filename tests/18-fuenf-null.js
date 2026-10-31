@@ -249,6 +249,47 @@ t("Die mitgelieferten Regeln werden nur einmal angelegt", () => {
   wahr(A.S.regeln.r_lachs.weg, "eine gelöschte Standardregel kommt nicht zurück");
 });
 
+gruppe("Rezeptkarten und Bilder");
+t("Mitgelieferte Rezepte und Ideen nehmen ihr Bild aus dem Repo", () => {
+  frisch();
+  gleich(A.bildJetzt(A.REZEPTE[0]), "bilder/" + A.REZEPTE[0].id + ".jpg");
+  gleich(A.bildJetzt(A.IDEEN[0]), "bilder/" + A.IDEEN[0].id + ".jpg");
+});
+t("Eigene Rezepte warten auf ein erzeugtes Bild und bekommen dann es sofort", () => {
+  frisch();
+  A.S.eigene.t1 = testrezept("t1", 20);
+  const r = A.R("t1");
+  gleich(A.bildJetzt(r), null, "noch nicht erzeugt");
+  wahr(A.bildHtml(r).includes('data-bildwart="t1"'), "Platzhalter wartet");
+  const url = A.bildGenUrl(r);
+  wahr(url.startsWith("https://image.pollinations.ai/prompt/"), "kostenloser Generator");
+  wahr(url.includes("seed=" + A.bildSeed("t1")), "fester Seed, damit das Bild gleich bleibt");
+  A.bildOkMerken(url);
+  gleich(A.bildJetzt(r), url);
+});
+t("Eine eigene Bildadresse gewinnt, ein neues Bild ändert den Seed", () => {
+  frisch();
+  A.S.eigene.t1 = testrezept("t1", 20);
+  A.mut("bilder/t1", { u: "https://example.org/a.jpg" }, false);
+  gleich(A.bildJetzt(A.R("t1")), "https://example.org/a.jpg");
+  A.mut("bilder/t1", null, false);
+  const vorher = A.bildGenUrl(A.R("t1"));
+  A.bildNeu("t1");
+  wahr(A.bildGenUrl(A.R("t1")) !== vorher, "anderer Seed");
+  const b = A.REZEPTE[0].id;
+  A.bildNeu(b);
+  wahr(A.bildJetzt(A.REZEPTE[0]) !== "bilder/" + b + ".jpg", "auch ein mitgeliefertes Rezept lässt sich neu bebildern");
+});
+t("Die Karte zeigt Bild, Name, Protein und aktive Zeit", () => {
+  frisch();
+  const r = A.REZEPTE.find(x => x.id === "v3");
+  const html = A.karteHtml(r, "");
+  wahr(html.includes("bilder/v3.jpg"), "Bild");
+  wahr(html.includes(r.n), "Name");
+  wahr(html.includes("<b>" + r.p + " g</b> Protein"), "Protein");
+  wahr(html.includes("<b>" + A.aktivMin(r) + "</b> Min"), "aktive Zeit");
+});
+
 gruppe("Ansichten");
 t("Woche, Regeln, Lebensmittel und Portionen zeichnen sich", () => {
   frisch();

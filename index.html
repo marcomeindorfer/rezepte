@@ -192,6 +192,28 @@ header h1{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .rec-t{font-weight:600;font-size:17px;line-height:1.25;letter-spacing:-.02em}
 .rec-m{font-size:13px;color:var(--ink-3);margin-top:5px}
 .rec-tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.rkarten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:640px){.rkarten{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rkarte{position:relative;background:var(--card);border-radius:var(--r);box-shadow:var(--schatten);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;min-width:0}
+.rk-bild,.det-bild{position:relative;aspect-ratio:640/420;overflow:hidden;background:linear-gradient(135deg,var(--herb-bg),var(--card-2))}
+.rk-bild img,.det-bild img{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+.bild-platz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:600;color:var(--herb);opacity:.55}
+.rk-knopf{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#1A1A17;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.rk-knopf svg{width:18px;height:18px}
+.rk-text{padding:9px 11px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.rk-t{font-weight:600;font-size:15px;line-height:1.25;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rk-t .dot{display:inline-block;margin-right:6px;vertical-align:middle}
+.rk-m{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
+.rk-m b{color:var(--ink);font-weight:600}
+.rk-art{color:var(--ink-2);font-weight:500}
+.rk-z{font-size:12px;color:var(--herb)}
+.rk-z.leise{color:var(--ink-3)}
+.det-bild{margin:4px -4px 14px;border-radius:var(--r)}
+.ideekarte{cursor:default}
+.ideekarte+.ideekarte{margin-top:12px}
+.ideekarte .rk-text{padding:12px 14px 14px}
+.ideekarte .ideen-t{font-size:17px}
+.det-bildknoepfe{display:flex;gap:6px;margin:-6px 0 12px;flex-wrap:wrap}
 .add-b{flex:none;width:40px;height:40px;border-radius:99px;border:0;background:var(--fill);font-size:21px;color:var(--sea);display:grid;place-items:center;align-self:center}
 
 .deck{position:relative;height:400px;margin-top:6px}
@@ -2107,7 +2129,7 @@ function rezeptWerteAuffrischen(){
   const stand=lmVersion+"|"+JSON.stringify((S&&S.lebensmittel)||{});
   if(_werteStand===stand) return;
   _werteStand=stand;
-  REZEPTE.forEach(r=>{
+  REZEPTE.concat(IDEEN).forEach(r=>{
     if(r.pListe===undefined) r.pListe=r.p;
     const t=typVon(r);
     if(t==="haupt"||t==="fruehstueck") r.p=proteinSchaetzen(r.z)||r.pListe;
@@ -3174,7 +3196,7 @@ const slug=s=>String(s).toLowerCase().replace(/[äÄ]/g,"ae").replace(/[öÖ]/g,
 const START=["b1","b2","b5","b10x","l2","l4","f1","f4","m2","m5","v1","v2","v7","v10","v11"].filter(x=>x!=="b10x");
 const leer=()=>({
   sammlung:Object.fromEntries(START.map(i=>[i,Date.now()])),
-  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, angebote:{}, quellen:{}, extra:{}, listen:{}, regeln:{}, lebensmittel:{}, portionStd:2, portionHaupt:4, plan:{}, liste:{}, verlauf:{}, still:true,
+  spaeter:{}, archiv:{}, geprueft:{}, eigene:{}, geloescht:{}, weg:{}, angebote:{}, quellen:{}, extra:{}, listen:{}, regeln:{}, lebensmittel:{}, bilder:{}, portionStd:2, portionHaupt:4, plan:{}, liste:{}, verlauf:{}, still:true,
   route:[...ABT_STD],
   vorrat:Object.fromEntries(VORRAT_STD.map(v=>[slug(v.n),{...v,da:true}]))
 });
@@ -3415,7 +3437,7 @@ function senden(pfad,wert){
 /* Liste und Plan bearbeiten beide Geräte gleichzeitig. Ohne Zeitstempel kann das
    Zusammenführen die zwei Stände nicht unterscheiden und nimmt immer den fernen –
    im Markt Abgehaktes stünde danach wieder offen da. */
-const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","angebote","regeln","lebensmittel"]);
+const GESTEMPELT=new Set(["liste","plan","vorrat","extra","listen","quellen","angebote","regeln","lebensmittel","bilder"]);
 /* Rezepte haben ihre Grabsteine (S.geloescht) seit jeher. Alles andere hatte keine –
    und ohne sie macht das Zusammenführen jede Löschung der anderen Person rückgängig:
    Ein Eintrag, den nur noch diese Seite kennt, sieht genauso aus, ob ihn die eigene
@@ -4393,31 +4415,136 @@ function trefferHtml(){
     `<div class="sect" style="margin-top:14px"><h2>${TYP[t]}${t==="haupt"?"n":t==="snack"||t==="dessert"?"s":""}</h2><span class="zahl">${l.length}</span></div>`
     +kartenHtml(l,q,true)).join("");
 }
+/* ===== Rezeptbilder =====
+   Mitgelieferte Rezepte und Ideen haben ein fertiges Bild unter bilder/<id>.jpg –
+   einmal erzeugt, liegt im Repo und funktioniert offline. Für eigene Rezepte gilt:
+   1. S.bilder[id].u – eine Bildadresse, etwa aus der Originalquelle oder von Hand,
+   2. sonst ein Bild vom kostenlosen Generator Pollinations. Der erlaubt ohne
+      Schlüssel ein Bild alle 45 Sekunden je Anschluss; deshalb holt eine
+      Warteschlange die Bilder nacheinander. Die Antwort ist ein Jahr im
+      Browser-Zwischenspeicher – ist ein Bild einmal da, kommt es sofort.
+   Unten rechts trägt das erzeugte Bild ein kleines Wasserzeichen; die Karte
+   schneidet den unteren Rand weg (.rk-bild). Sorte und Seed bestimmen das Bild:
+   Wer „Neues Bild“ tippt, bekommt einen anderen Seed in S.bilder. */
+const BILD_GEN="https://image.pollinations.ai/prompt/";
+const BILD_ABSTAND=47000;
+const BILD_OK_KEY="kuechenplan.v2.bilder";        /* örtlich: welche erzeugten Bilder schon im Speicher liegen */
+function bildSeed(id){ let h=7; for(const c of String(id)) h=(h*31+c.charCodeAt(0))%99991; return h; }
+function bildPrompt(r){
+  const z=(r.z||[]).filter(x=>{const lm=lmFinden(x[0]);return !lm||!["wuerz","fett","suess","sonst"].includes(lm.g);})
+    .slice(0,4).map(x=>String(x[0]).replace(/\s*\([^)]*\)/g,""));
+  return `Close-up top-down food photo of ${r.n}`+(z.length?`, with ${z.join(", ")}`:"")
+    +", the dish fills the whole frame, plate on a light wooden table, natural daylight, appetizing, no flowers, no text";
+}
+function bildGenUrl(r){
+  const eig=(S.bilder||{})[r.id]||{};
+  const seed=eig.seed||bildSeed(r.id);
+  return BILD_GEN+encodeURIComponent(bildPrompt(r))+`?width=640&height=480&seed=${seed}&nologo=true&model=flux`;
+}
+const mitgeliefertesBild=id=>!((S.bilder||{})[id]||{}).seed&&(REZEPTE.some(r=>r.id===id)||IDEEN.some(i=>i.id===id));
+let bildOk=null;
+function bildOkLesen(){ if(!bildOk){ try{ bildOk=new Set(JSON.parse(localStorage.getItem(BILD_OK_KEY)||"[]")); }catch(e){ bildOk=new Set(); } } return bildOk; }
+function bildOkMerken(url){ bildOkLesen().add(url); try{ localStorage.setItem(BILD_OK_KEY,JSON.stringify([...bildOk].slice(-400))); }catch(e){} }
+/* Die Adresse, die jetzt sofort angezeigt werden kann – oder null, dann wartet das Bild */
+function bildJetzt(r){
+  const eig=(S.bilder||{})[r.id];
+  if(eig&&eig.u) return eig.u;
+  if(mitgeliefertesBild(r.id)) return "bilder/"+r.id+".jpg";
+  const g=bildGenUrl(r);
+  return bildOkLesen().has(g)?g:null;
+}
+/* Ein Bild-Element samt Platzhalter. Fehlt das Bild, steht ein farbiger Grund mit
+   dem Anfangsbuchstaben da, bis die Warteschlange es nachgeladen hat. */
+function bildHtml(r,klasse="rk-bild"){
+  const u=bildJetzt(r);
+  const platz=`<span class="bild-platz" aria-hidden="true">${esc(String(r.n||"?").trim().charAt(0).toUpperCase())}</span>`;
+  if(u) return `<div class="${klasse}">${platz}<img src="${esc(u)}" alt="" loading="lazy" onerror="bildFehlt(this,'${r.id}')"></div>`;
+  bildAnstellen(r.id);
+  return `<div class="${klasse}" data-bildwart="${r.id}">${platz}</div>`;
+}
+function bildFehlt(img,id){
+  const box=img.parentNode; img.remove();
+  /* Ein mitgeliefertes Bild fehlt (noch nicht erzeugt) – dann eben erzeugen */
+  if(mitgeliefertesBild(id)&&box){ box.setAttribute("data-bildwart",id); bildAnstellen(id,true); }
+}
+let bildSchlange=[], bildLaeuft=false, bildLetzt=0;
+const bildErzwungen=new Set();
+function bildAnstellen(id,erzwingen){
+  if(erzwingen) bildErzwungen.add(id);
+  if(!bildSchlange.includes(id)) bildSchlange.push(id);
+  if(!bildLaeuft) setTimeout(bildWeiter,0);
+}
+function bildWeiter(){
+  if(bildLaeuft||!bildSchlange.length) return;
+  const id=bildSchlange.shift(), r=R(id)||ideeVon(id);
+  if(!r){ setTimeout(bildWeiter,0); return; }
+  const url=bildGenUrl(r);
+  if(bildOkLesen().has(url)&&!bildErzwungen.has(id)){ bildEinsetzen(id,url); setTimeout(bildWeiter,0); return; }
+  bildLaeuft=true;
+  const warten=Math.max(0,bildLetzt+BILD_ABSTAND-Date.now());
+  setTimeout(()=>{
+    bildLetzt=Date.now();
+    const img=new Image();
+    img.onload=()=>{ bildOkMerken(url); bildEinsetzen(id,url); bildLaeuft=false; bildWeiter(); };
+    /* Abgelehnt (Limit) oder offline: später noch einmal, hinten anstellen */
+    img.onerror=()=>{ bildLaeuft=false; if(navigator.onLine!==false) bildSchlange.push(id); setTimeout(bildWeiter,BILD_ABSTAND); };
+    img.src=url;
+  },warten);
+}
+function bildEinsetzen(id,url){
+  document.querySelectorAll(`[data-bildwart="${id}"]`).forEach(box=>{
+    box.removeAttribute("data-bildwart");
+    const img=document.createElement("img"); img.alt=""; img.src=url;
+    box.appendChild(img);
+  });
+}
+/* Im Rezept: ein anderes Bild erzeugen lassen oder eine eigene Adresse setzen */
+function bildNeu(id){
+  const alt=(S.bilder||{})[id]||{};
+  const seed=((alt.seed||bildSeed(id))*7+13)%99991;
+  mut("bilder/"+id,{seed},false);
+  const r=R(id); if(r) bildAnstellen(id,true);
+  meldung("Ein neues Bild wird erzeugt – das dauert bis zu einer Minute.");
+  detail(id);
+}
+function bildAdresse(id){
+  openSheet(`<div class="grab"></div><h2 style="font-size:20px">Bild aus dem Netz</h2>
+    <p class="note" style="margin:8px 0 12px">Adresse eines Bildes einfügen, etwa aus dem Originalrezept (lange auf das Bild tippen → Bildadresse kopieren).</p>
+    <input type="url" id="bildu" placeholder="https://…" value="${esc(((S.bilder||{})[id]||{}).u||"")}">
+    <button class="btn btn-primary btn-wide" style="margin-top:12px" onclick="bildAdresseSetzen('${id}')">Übernehmen</button>
+    <button class="btn btn-wide btn-ghost" style="margin-top:6px" onclick="detail('${id}')">Zurück</button>`);
+}
+function bildAdresseSetzen(id){
+  const el=document.getElementById("bildu"), u=el?el.value.trim():"";
+  if(u&&!/^https:\/\//i.test(u)){ meldung("Bitte eine Adresse mit https:// einfügen."); return; }
+  mut("bilder/"+id,u?{u}:null,false);
+  detail(id);
+}
+
+/* ===== Rezeptkarten =====
+   Bild, Name, Protein je Portion und aktive Zeit – das, wonach man beim
+   Durchblättern entscheidet. Zwei Spalten am Handy, drei auf breiten Schirmen. */
+function karteHtml(r,q,ohneArt){
+  const [,,dot]=KIND[r.k];
+  const zuletzt=zuletztGekocht(r.id);
+  const herTage=zuletzt?Math.round((Date.now()-zuletzt)/TAG):0;
+  const imNamen=!q||r.n.toLowerCase().includes(q);
+  const treffZutat=q&&!imNamen?(r.z||[]).find(z=>String(z[0]).toLowerCase().includes(q)):null;
+  const drin=!!S.sammlung[r.id];
+  const schnell=istSchnell(r), gekocht=schnell?malGekocht(r.id):0;
+  return `<div class="rkarte" onclick="detail('${r.id}')">
+    ${bildHtml(r)}
+    ${schnell?`<button class="rk-knopf" onclick="event.stopPropagation();schnellWeg('${r.id}')" aria-label="Löschen">${IKON.muell}</button>`
+      :drin?"":`<button class="rk-knopf" onclick="event.stopPropagation();mut('sammlung/${r.id}',Date.now())" aria-label="In die Sammlung">${IKON.plus}</button>`}
+    <div class="rk-text">
+      <div class="rk-t"><i class="dot ${dot}"></i>${esc(r.n)}</div>
+      <div class="rk-m">${ohneArt?"":`<span class="rk-art">${TYP[typVon(r)]}</span>`}<span><b>${r.p} g</b> Protein</span><span><b>${aktivMin(r)}</b> Min</span>${schnell?`<span class="pill">Schnell</span>`:""}</div>
+      ${treffZutat?`<div class="rk-z">mit ${esc(treffZutat[0])}</div>`:herTage?`<div class="rk-z leise">zuletzt vor ${herTage} Tag${herTage===1?"":"en"}</div>`:""}
+      ${schnell&&gekocht>=SCHNELL_SCHWELLE?`<button class="tag t-sun" style="border:0;margin-top:6px" onclick="event.stopPropagation();schnellAufnehmen('${r.id}')">${gekocht}× gekocht · als Rezept aufnehmen</button>`:""}
+    </div></div>`;
+}
 function kartenHtml(list,q,ohneArt){
-  const m=monat();
-  const imNamen=r=>r.n.toLowerCase().includes(q);
-  return list.map(r=>{
-    const [lbl,tag,,kk]=KIND[r.k];
-    const zuletzt=zuletztGekocht(r.id);
-    const herTage=zuletzt?Math.round((Date.now()-zuletzt)/TAG):0;
-    /* Wenn nur eine Zutat den Treffer gebracht hat, zeigen welche */
-    const treffZutat=q&&!imNamen(r)?(r.z||[]).find(z=>String(z[0]).toLowerCase().includes(q)):null;
-    const drin=!!S.sammlung[r.id];
-    const schnell=istSchnell(r), gekocht=schnell?malGekocht(r.id):0;
-    return `<div class="rec ${kk}"><div class="rec-b" onclick="detail('${r.id}')">
-      <div class="rec-t">${esc(r.n)}${schnell?'<span class="pill" style="margin-left:7px">Schnell</span>':""}</div>
-      <div class="rec-m">${ohneArt?"":TYP[typVon(r)]+" · "}${aktivMin(r)} Min${herTage?" · zuletzt vor "+herTage+" Tag"+(herTage===1?"":"en"):""}</div>
-      ${treffZutat?`<div class="rec-m" style="color:var(--herb)">mit ${esc(treffZutat[0])}</div>`:""}
-      <div class="rec-tags"><span class="tag ${tag}">${lbl}</span><span class="pill">${r.p} g Protein</span>${
-        schnell&&gekocht>=SCHNELL_SCHWELLE?`<button class="tag t-sun" style="border:0;cursor:pointer" onclick="event.stopPropagation();schnellAufnehmen('${r.id}')">${gekocht}× gekocht · als Rezept aufnehmen</button>`:""}</div>
-    </div>${schnell
-      ?`<button class="add-b" style="border:0;background:transparent;font-size:18px" onclick="event.stopPropagation();schnellWeg('${r.id}')" aria-label="Löschen">${IKON.muell}</button>`
-      /* Entfernen stand bisher auf jeder Zeile und war damit das Auffälligste
-         neben dem Titel – eine seltene und noch dazu zerstörende Handlung.
-         Sie liegt jetzt im Rezept selbst. Das Plus bleibt: Aufnehmen ist eine
-         Handlung, die man aus der Liste heraus wirklich braucht. */
-      :drin ? ""
-      :`<button class="add-b" onclick="mut('sammlung/${r.id}',Date.now())" aria-label="In die Sammlung">${IKON.plus}</button>`}</div>`;}).join("");
+  return `<div class="rkarten">${list.map(r=>karteHtml(r,q,ohneArt)).join("")}</div>`;
 }
 function chipsHtml(){
   /* „Mittag“ und „Abend“ sind verschwunden: Beide meinten dasselbe, nämlich
@@ -4567,10 +4694,13 @@ function rezeptZurueck(){
 
 function detail(id,slotK){
   const r=R(id);if(!r)return;
-  let p=slotK&&S.plan[slotK]?(S.plan[slotK].p||2):2;
+  const vorgabe=typVon(r)==="fruehstueck"?personen():typVon(r)==="haupt"?portionVorgabe("a"):personen();
+  let p=slotK&&S.plan[slotK]?(S.plan[slotK].p||portionVorgabe(slotMahl(slotK))):vorgabe;
   const body=()=>`<div class="grab"></div><div class="det">
+    ${bildHtml(r,"det-bild")}
+    <div class="det-bildknoepfe"><button class="btn btn-s" onclick="bildNeu('${r.id}')">Neues Bild erzeugen</button><button class="btn btn-s" onclick="bildAdresse('${r.id}')">Bild aus dem Netz</button></div>
     <h2>${esc(r.n)}</h2>
-    <div class="rec-tags" style="margin:10px 0 14px"><span class="tag ${KIND[r.k][1]}">${KIND[r.k][0]}</span><span class="pill">${r.p} g Protein pro Portion</span>${r.m.includes(monat())&&r.m.length<12?'<span class="tag t-veg">Hat gerade Saison</span>':""}${r.nut.map(n=>`<span class="tag t-neutral">${NUT[n]}</span>`).join("")}${S.still&&r.bl===2?'<span class="tag t-sun">blähend</span>':""}</div>
+    <div class="rec-tags" style="margin:10px 0 14px"><span class="tag ${KIND[r.k][1]}">${KIND[r.k][0]}</span><span class="pill">${r.p} g Protein pro Portion</span><span class="pill">${aktivMin(r)} Min aktiv</span>${r.m.includes(monat())&&r.m.length<12?'<span class="tag t-veg">Hat gerade Saison</span>':""}${r.nut.map(n=>`<span class="tag t-neutral">${NUT[n]}</span>`).join("")}${S.still&&r.bl===2?'<span class="tag t-sun">blähend</span>':""}</div>
     <p class="note" style="font-size:14.5px;color:var(--ink-2)">${esc(r.why)}</p>
     ${r.q?`<p style="margin-top:10px"><a href="${esc(r.q)}" target="_blank" rel="noopener" style="color:var(--sea);font-size:14px">Originalrezept öffnen</a></p>`:""}
     <div class="sect"><h2>Zutaten</h2><div class="stepper"><button onclick="dp(-1)">−</button><b>${p}</b><button onclick="dp(1)">+</button></div></div>
@@ -4887,9 +5017,10 @@ function ideeDetail(id){
   const i=ideeVon(id); if(!i) return;
   const [lbl,tag]=KIND[i.k];
   openSheet(`<div class="grab"></div>
+    ${bildHtml(i,"det-bild")}
     <h2 style="font-size:21px">${esc(i.n)}</h2>
     <div class="rec-tags" style="margin:8px 0 12px"><span class="tag ${tag}">${lbl}</span>
-      <span class="tag t-neutral">${i.min} Min</span><span class="tag t-neutral">${i.p} g Protein</span>
+      <span class="tag t-neutral">${aktivMin(i)} Min aktiv</span><span class="tag t-neutral">${i.p} g Protein</span>
       <span class="tag t-neutral">${themaVon(i.thema).n}</span>
       ${i.m.includes(monat())?'<span class="tag t-sun">Saison</span>':""}
       ${S.still&&i.bl===2?'<span class="tag t-sun">blähend</span>':""}</div>
@@ -4907,9 +5038,9 @@ function ideeDetail(id){
    im Blick. Inspiration heißt vergleichen können. */
 function ideenKarte(i,zusatz){
   const [lbl,tag]=KIND[i.k];
-  return `<div class="rec k-${i.k}"><div class="rec-b">
+  return `<div class="rkarte ideekarte"><div onclick="ideeDetail('${i.id}')">${bildHtml(i)}</div><div class="rk-text">
     <button class="ideen-t" onclick="ideeDetail('${i.id}')">${esc(i.n)}</button>
-    <div class="rec-m">${lbl} · ${i.min} Min · ${i.p} g Protein${i.m.includes(monat())?" · Saison":""}</div>
+    <div class="rk-m"><span class="rk-art">${lbl}</span><span><b>${i.p} g</b> Protein</span><span><b>${aktivMin(i)}</b> Min</span>${i.m.includes(monat())?"<span>Saison</span>":""}</div>
     <p class="note" style="margin-top:6px">${esc(i.why)}</p>
     ${zusatz||""}
     <div class="ing" style="margin-top:8px"><b>Zutaten</b><br>${i.z.map(z=>esc(z[0])).join(" · ")}</div>

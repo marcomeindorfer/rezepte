@@ -105,7 +105,7 @@ t("Wer schon auf eine Art filtert, braucht keine Überschrift", () => {
   A.S.sammlung[suess.id] = Date.now();
   A.filter = "dessert";
   const html = A.trefferHtml();
-  wahr(html.indexOf("rec-t") >= 0, "es sollten Rezepte kommen");
+  wahr(html.indexOf("rk-t") >= 0, "es sollten Rezepte kommen");
   wahr(html.indexOf("<h2>Desserts</h2>") < 0, "die Überschrift wiederholt nur den Filter");
 });
 t("Jedes Rezept steht genau einmal in der Liste", () => {
@@ -113,7 +113,7 @@ t("Jedes Rezept steht genau einmal in der Liste", () => {
   A.filter = "alles";
   const html = A.trefferHtml();
   const alle = A.RZ().filter(r => !A.S.archiv[r.id]);
-  gleich((html.match(/class="rec /g) || []).length, alle.length,
+  gleich((html.match(/class="rkarte"/g) || []).length, alle.length,
     "gruppiert dürfen nicht mehr oder weniger Karten herauskommen");
 });
 t("Die Suche findet weiterhin über alle Gruppen hinweg", () => {
@@ -129,15 +129,15 @@ t("Unter der Überschrift wiederholt keine Karte die Art", () => {
   A.filter = "alles";
   const gruppiert = A.trefferHtml();
   wahr(gruppiert.indexOf("<h2>Frühstück</h2>") >= 0, "keine Gruppierung");
-  wahr(gruppiert.indexOf(">Frühstück · ") < 0, "die Karten wiederholen die Überschrift");
-  wahr(/rec-m">\d+ Min/.test(gruppiert), "die Dauer muss stehen bleiben");
+  wahr(gruppiert.indexOf(`rk-art">Frühstück`) < 0, "die Karten wiederholen die Überschrift");
+  wahr(/<b>\d+<\/b> Min/.test(gruppiert), "die Dauer muss stehen bleiben");
 });
 t("Ohne Gruppierung nennt die Karte die Art weiterhin", () => {
   frisch();
   const suess = A.RZ().find(r => A.typVon(r) === "dessert");
   A.S.sammlung[suess.id] = Date.now();
   A.filter = "dessert";
-  wahr(A.trefferHtml().indexOf("Dessert · ") >= 0, "sonst weiß man nicht, was man sieht");
+  wahr(A.trefferHtml().indexOf(`rk-art">Dessert`) >= 0, "sonst weiß man nicht, was man sieht");
 });
 
 bilanz();
